@@ -1,6 +1,6 @@
 # Changelog
 
-## [26.12.0]
+## [26.12.0] - 2026-12-09
 
 - **Calendar versions.** Releases are numbered `YY.M.N` from this one on:
   the year, the month and a running number that starts at 0 every month
