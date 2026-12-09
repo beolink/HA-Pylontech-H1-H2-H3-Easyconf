@@ -75,6 +75,9 @@ one of three:
   stored, which is what Solarman's API asks for. If the account has several
   batteries, you pick one.
 
+Whichever way, the last step asks about the anonymous statistics, with the
+box unticked; see [Anonymous statistics](#anonymous-statistics).
+
 **Several towers.** In a system of several towers, each tower with a module
 of its own (Wi-Fi, LAN or a gateway) is set up as a battery of its own: run
 the search again, or enter the next tower's address. Each tower's BMS has a
@@ -237,18 +240,25 @@ logger:
 
 ## Anonymous statistics
 
-The integration sends one report per day to stats.rnet.se, as every beolink
-integration does: its version, Home Assistant's version and installation
-type, the country set in Home Assistant, a position rounded to about 11 km,
-the battery's family, how it is reached, how many modules and cells per
-module it has, its firmware, whether cell data is read, and how many polls
-failed since the previous report. Never a reading, a name, an address, a
+We would be glad if you tick the box. The daily report is how we see which
+versions, models and set-ups are actually in use and where the integration
+logs warnings and errors, so we can develop it further and find and fix
+faults faster, also the ones nobody has reported. The last step of setting up
+the integration asks, with the box unticked; change it any time under
+*Settings, Devices and services, Pylontech Easyconf, Configure*.
+
+The report goes to stats.rnet.se once a day, as from every beolink
+integration: its version, Home Assistant's version and installation type,
+the country set in Home Assistant, a position rounded to about 11 km, the
+battery's family, how it is reached, how many modules and cells per module
+it has, its firmware, whether cell data is read, how many polls failed and
+how many warnings and errors the integration logged since the previous
+report, never the messages themselves. Never a reading, a name, an address, a
 serial number or an entity name. It also sends a random id created when the
 integration was installed, kept in `config/.storage/pylontech_easyconf.stats`,
 so that the daily reports can be kept apart and erased on request.
 
-It is on by default and switched off in the set-up or under *Configure*.
-Switching it off stops the reporting and marks the installation as having
+Unticking it stops the reporting and marks the installation as having
 stopped. What has already been sent stays, and that is a deliberate choice:
 the reports are anonymous, carry no free text and are stored per day, and
 which installations have existed is what the statistics are for. If you want

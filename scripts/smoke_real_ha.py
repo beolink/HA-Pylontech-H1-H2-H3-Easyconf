@@ -8,6 +8,9 @@ in a house. This runs the integration the way a house does, with only the
 outside world faked (tests/fake_logger.py and tests/fake_cloud.py on the
 loopback interface), and checks what the owner would see:
 
+Every set-up ends at the statistics step, with its box unticked, and the
+answer is stored either way.
+
 1. An address typed in: the logger's serial learned and kept, the stack, its
    two modules and their sixty cells as devices and entities with the real
    Force H2 dump's values and the translated names, the cells' temperatures
@@ -20,14 +23,16 @@ loopback interface), and checks what the owner would see:
 5. Reconfigure to the same battery, and the same battery once more (refused).
 6. The network search: a logger found over UDP, a Force H3 behind it offered
    by name, set up with its 96 cells; then DHCP for the same logger (already
-   set up, by its MAC and by its serial).
+   set up, by its MAC and by its serial). A gateway set up from its DHCP
+   discovery, with the statistics box ticked.
 7. The Solarman cloud: the battery found on the account, its values and the
    extra ones Solarman sends, the password stored only as its hash; a refused
    login starts a reauth that a new password ends.
 8. Every entry unloaded, every connection closed.
 
-No anonymous statistics are sent: every entry is made with them off, and the
-endpoint is pointed at a closed port besides.
+No anonymous statistics are sent: the one entry made with them on is gone
+long before its first report is due, and the endpoint is pointed at a closed
+port besides.
 
 Usage: pip install homeassistant==<version> && python scripts/smoke_real_ha.py
 """
@@ -145,6 +150,15 @@ async def run(hass, failures: list[str]) -> None:
         assert s is not None, unique_id
         return s
 
+    async def last_step(result, send: bool | None = None):
+        """The statistics step every set-up ends with: unticked, left so when
+        send is None."""
+        assert kind(result) == "form" and result["step_id"] == "statistics", result
+        assert result["data_schema"]({}) == {"send_statistics": False}, result
+        assert set(result["description_placeholders"]) >= {"endpoint", "privacy_url"}
+        answer = {} if send is None else {"send_statistics": send}
+        return await flow.async_configure(result["flow_id"], answer)
+
     # 1. An address typed in.
     battery = FakeBattery(h2.bank())
     async with FakeServer(battery) as server:
@@ -155,13 +169,13 @@ async def run(hass, failures: list[str]) -> None:
         assert kind(result) == "form" and result["step_id"] == "manual", result
         result = await flow.async_configure(result["flow_id"], {
             "host": "127.0.0.1", "port": 1, "transport": "modbus_tcp", "slave": 1,
-            "send_statistics": False,
         })
         assert kind(result) == "form" and result["errors"] == {"base": "cannot_connect"}, result
         result = await flow.async_configure(result["flow_id"], {
             "host": "127.0.0.1", "port": server.port, "transport": "solarman_v5",
-            "logger_serial": "", "slave": 1, "send_statistics": False,
+            "logger_serial": "", "slave": 1,
         })
+        result = await last_step(result)
         assert kind(result) == "create_entry", result
         await hass.async_block_till_done()
         entry = result["result"]
@@ -171,7 +185,8 @@ async def run(hass, failures: list[str]) -> None:
         assert entry.data["transport"] == "solarman_v5"
         assert entry.options == {"send_statistics": False}
         assert entry.state is ConfigEntryState.LOADED, entry.state
-        ok("manual set-up: serial learned, entry loaded")
+        ok("manual set-up: serial learned, the statistics left unticked and stored off, "
+           "entry loaded")
 
         devices = dr.async_entries_for_config_entry(devs, entry.entry_id)
         names = sorted(d.name for d in devices)
@@ -396,7 +411,7 @@ async def run(hass, failures: list[str]) -> None:
         result = await flow.async_configure(result["flow_id"], {"next_step_id": "manual"})
         result = await flow.async_configure(result["flow_id"], {
             "host": "127.0.0.1", "port": server.port, "transport": "solarman_v5",
-            "slave": 1, "send_statistics": False,
+            "slave": 1,
         })
         assert kind(result) == "abort" and result["reason"] == "already_configured", result
         ok("reconfigure to the same battery, and the same battery not set up twice")
@@ -460,8 +475,8 @@ async def run(hass, failures: list[str]) -> None:
             result = await flow.async_configure(result["flow_id"], {"next_step_id": "discover"})
             assert kind(result) == "form" and result["step_id"] == "pick", result
             assert result["description_placeholders"]["count"] == "1"
-            result = await flow.async_configure(result["flow_id"], {"battery": "0",
-                                                                    "send_statistics": False})
+            result = await flow.async_configure(result["flow_id"], {"battery": "0"})
+            result = await last_step(result, False)
             assert kind(result) == "create_entry", result
             await hass.async_block_till_done()
             h3_entry = result["result"]
@@ -529,8 +544,8 @@ async def run(hass, failures: list[str]) -> None:
             assert kind(result) == "form" and result["step_id"] == "pick", result
             labels = [o["label"] for o in result["data_schema"].schema["battery"].config["options"]]
             assert labels == ["Pylontech Force H2, 127.0.0.1:8899 (modbus tcp)"], labels
-            result = await flow.async_configure(result["flow_id"], {"battery": "0",
-                                                                    "send_statistics": False})
+            result = await flow.async_configure(result["flow_id"], {"battery": "0"})
+            result = await last_step(result, False)
             assert kind(result) == "create_entry", result
             await hass.async_block_till_done()
             gw_entry = result["result"]
@@ -542,6 +557,25 @@ async def run(hass, failures: list[str]) -> None:
             ok("a Modbus TCP gateway that answers no greeting: DHCP knows its MAC, the port scan "
                "finds it, the battery reads in Modbus TCP")
             assert await hass.config_entries.async_unload(gw_entry.entry_id)
+            await hass.config_entries.async_remove(gw_entry.entry_id)
+            await hass.async_block_till_done()
+
+            # The same gateway set up from its DHCP discovery, the box ticked.
+            result = await flow.async_init(DOMAIN, context={"source": "dhcp"}, data=DhcpServiceInfo(
+                ip="127.0.0.1", hostname="elfin-ee11", macaddress="74e9d8ecfe57"))
+            assert kind(result) == "form" and result["step_id"] == "dhcp_confirm", result
+            result = await flow.async_configure(result["flow_id"], {})
+            result = await last_step(result, True)
+            assert kind(result) == "create_entry", result
+            await hass.async_block_till_done()
+            dhcp_entry = result["result"]
+            assert dhcp_entry.options == {"send_statistics": True}, dhcp_entry.options
+            assert dhcp_entry.data["mac"] == "74:e9:d8:ec:fe:57"
+            assert dhcp_entry.state is ConfigEntryState.LOADED
+            ok("DHCP: confirmed, then the statistics ticked and stored on")
+            assert await hass.config_entries.async_unload(dhcp_entry.entry_id)
+            await hass.config_entries.async_remove(dhcp_entry.entry_id)
+            await hass.async_block_till_done()
         finally:
             await gateway.close()
     else:
@@ -556,8 +590,9 @@ async def run(hass, failures: list[str]) -> None:
         result = await flow.async_configure(result["flow_id"], {"next_step_id": "manual"})
         result = await flow.async_configure(result["flow_id"], {
             "host": "127.0.0.1", "port": server.port, "transport": "solarman_v5",
-            "logger_serial": "", "slave": 1, "send_statistics": False,
+            "logger_serial": "", "slave": 1,
         })
+        result = await last_step(result, False)
         assert kind(result) == "create_entry", result
         await hass.async_block_till_done()
         tower_entry = result["result"]
@@ -579,19 +614,21 @@ async def run(hass, failures: list[str]) -> None:
         assert kind(result) == "form" and result["step_id"] == "cloud", result
         result = await flow.async_configure(result["flow_id"], {
             "app_id": APP_ID, "app_secret": APP_SECRET, "account": ACCOUNT,
-            "password": "fel", "send_statistics": False,
+            "password": "fel",
         })
         assert kind(result) == "form" and result["errors"] == {"base": "invalid_auth"}, result
         result = await flow.async_configure(result["flow_id"], {
             "app_id": APP_ID, "app_secret": APP_SECRET, "account": ACCOUNT,
-            "password": PASSWORD, "send_statistics": False,
+            "password": PASSWORD,
         })
+        result = await last_step(result, False)
         assert kind(result) == "create_entry", result
         await hass.async_block_till_done()
         c_entry = result["result"]
         assert c_entry.unique_id == BATTERY_SN and c_entry.title == "Pylontech Force H2 (Solarman)"
         assert "password" not in c_entry.data and len(c_entry.data["password_sha256"]) == 64
         assert PASSWORD not in json.dumps(dict(c_entry.data))
+        assert c_entry.options == {"send_statistics": False, "scan_interval": 300}, c_entry.options
         assert c_entry.state is ConfigEntryState.LOADED
         b = BATTERY_SN
         assert state("sensor", f"{b}_soc").state == "57"

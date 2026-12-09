@@ -60,6 +60,42 @@ STATS = {
     ),
 }
 
+#: The last step of every set-up, which asks with the box unticked.
+STATS_SETUP = {
+    "en": (
+        "Help us develop the integration and fix faults faster: send an anonymous report once a "
+        "day to {endpoint}. It tells us which versions, models and set-ups are in use and how many "
+        "warnings and errors the integration logged, never what they said. The report holds the "
+        "integration's and Home Assistant's versions and installation type, the country you "
+        "configured in Home Assistant, an approximate position rounded to about 11 km, the battery "
+        "family (Force H1, H2 or H3), how it is reached (Wi-Fi or LAN module, Modbus TCP, RS485 "
+        "converter or the Solarman cloud), how many modules and cells per module it has, its "
+        "firmware, whether cell data is read, how many polls failed since the last report and a "
+        "random id for this installation, but no reading: no voltage, no charge, no temperature. "
+        "The box is unticked: nothing is sent unless you tick it, and you can change it later "
+        "under Configure.\n\nNever a name, an address, an exact position, a serial number or an "
+        "entity name, and your IP address is not stored. Unticking it later stops the reports; "
+        "what was already sent stays, anonymous and per day, and is erased on request. The full "
+        "list: {privacy_url}"
+    ),
+    "sv": (
+        "Hjälp oss att utveckla integrationen och åtgärda fel snabbare: skicka en anonym rapport "
+        "en gång per dygn till {endpoint}. Den visar vilka versioner, modeller och uppsättningar "
+        "som används och hur många varningar och fel integrationen loggat, aldrig vad de sa. "
+        "Rapporten innehåller integrationens och Home Assistants versioner och installationstyp, "
+        "landet du angett i Home Assistant, en ungefärlig position avrundad till ungefär 11 km, "
+        "batteriets familj (Force H1, H2 eller H3), hur det nås (wifi- eller LAN-modul, Modbus "
+        "TCP, RS485-omvandlare eller Solarman-molnet), hur många moduler och celler per modul det "
+        "har, dess firmware, om celldata läses, hur många avläsningar som misslyckats sedan förra "
+        "rapporten och ett slumpat id för installationen, men inga mätvärden: ingen spänning, "
+        "ingen laddning, ingen temperatur. Rutan är tom: ingenting skickas om du inte kryssar i "
+        "den, och du kan ändra det senare under Konfigurera.\n\nAldrig namn, adress, exakt "
+        "position, serienummer eller entitetsnamn, och din IP-adress sparas inte. Kryssar du ur "
+        "den senare slutar rapporterna; det som redan skickats står kvar, anonymt och per dygn, "
+        "och raderas på begäran. Hela listan: {privacy_url}"
+    ),
+}
+
 STATS_LABEL = {"en": "Send anonymous usage statistics", "sv": "Skicka anonym användningsstatistik"}
 
 ERRORS = {
@@ -166,7 +202,6 @@ CLOUD_HELP = {
 
 
 def config(lang: str) -> dict:
-    stats = {"send_statistics": STATS[lang]}
     stats_data = {"send_statistics": STATS_LABEL[lang]}
     en = lang == "en"
     return {
@@ -208,8 +243,7 @@ def config(lang: str) -> dict:
                     "{count} Pylontech-batterier svarade. Välj det som ska konfigureras; de andra "
                     "konfigureras på samma sätt efteråt."
                 ),
-                "data": {"battery": "Battery" if en else "Batteri", **stats_data},
-                "data_description": stats,
+                "data": {"battery": "Battery" if en else "Batteri"},
             },
             "manual": {
                 "title": "Battery address" if en else "Batteriets adress",
@@ -221,8 +255,8 @@ def config(lang: str) -> dict:
                     "(Force H3), som svarar på port 8899. En omvandlare på BMS:ens RS485-port svarar "
                     "på sin egen port."
                 ),
-                "data": {**MANUAL_DATA[lang], **stats_data},
-                "data_description": {**MANUAL_HELP[lang], **stats},
+                "data": MANUAL_DATA[lang],
+                "data_description": MANUAL_HELP[lang],
             },
             "dhcp_confirm": {
                 "title": "{name}",
@@ -230,8 +264,6 @@ def config(lang: str) -> dict:
                     "A {name} answered at {host}. Set it up?" if en
                     else "Ett {name} svarade på {host}. Konfigurera det?"
                 ),
-                "data": stats_data,
-                "data_description": stats,
             },
             "cloud": {
                 "title": "Solarman cloud" if en else "Solarman-molnet",
@@ -247,8 +279,8 @@ def config(lang: str) -> dict:
                     "app-hemlighet, som Solarmans kundtjänst ({service_mail}) lämnar ut på begäran, "
                     "utöver kontot du använder i appen SOLARMAN Smart."
                 ),
-                "data": {**CLOUD_DATA[lang], **stats_data},
-                "data_description": {**CLOUD_HELP[lang], **stats},
+                "data": CLOUD_DATA[lang],
+                "data_description": CLOUD_HELP[lang],
             },
             "cloud_pick": {
                 "title": "Batteries in the cloud" if en else "Batterier i molnet",
@@ -257,6 +289,11 @@ def config(lang: str) -> dict:
                     else "Kontot har flera batterier. Välj det som ska konfigureras."
                 ),
                 "data": {"battery": "Battery" if en else "Batteri"},
+            },
+            "statistics": {
+                "title": "Anonymous statistics" if en else "Anonym statistik",
+                "description": STATS_SETUP[lang],
+                "data": stats_data,
             },
             "reauth_confirm": {
                 "title": "Solarman cloud" if en else "Solarman-molnet",

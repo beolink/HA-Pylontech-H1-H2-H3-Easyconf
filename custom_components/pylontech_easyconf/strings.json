@@ -19,11 +19,7 @@
         "title": "Batteries found",
         "description": "{count} Pylontech batteries answered. Pick the one to set up; set up the others the same way afterwards.",
         "data": {
-          "battery": "Battery",
-          "send_statistics": "Send anonymous usage statistics"
-        },
-        "data_description": {
-          "send_statistics": "One report per day to {endpoint}: the integration's version, Home Assistant's version and installation type, the country you configured in Home Assistant, an approximate position rounded to about 11 km, the battery family (Force H1, H2 or H3), how it is reached (Wi-Fi or LAN module, Modbus TCP, RS485 converter or the Solarman cloud), how many modules and cells per module it has, its firmware, whether cell data is read, and how many polls failed since the last report. No reading: no voltage, no charge, no temperature. Never a name, an address, an exact position, a serial number or an entity name, and your IP address is not stored. It also sends a random id created when the integration was installed, so that the daily reports can be kept apart and erased on request (the server keeps it only as a hash, and it says nothing about who you are), a hash that links the beolink plugins running on the same Home Assistant, how many warnings and errors the integration logged since the previous report, and whether it is running or waiting to start again, never the messages themselves or the reason. Switching this off stops the reporting, and the installation is marked as having stopped. What has already been sent stays: it is anonymous, carries no free text and is stored per day, and which installations have existed is what the statistics are for. Erasure on request, from whoever runs the service. The full list: {privacy_url}"
+          "battery": "Battery"
         }
       },
       "manual": {
@@ -34,27 +30,19 @@
           "port": "Port",
           "transport": "Protocol",
           "logger_serial": "Logger serial number (optional)",
-          "slave": "Modbus address of the BMS",
-          "send_statistics": "Send anonymous usage statistics"
+          "slave": "Modbus address of the BMS"
         },
         "data_description": {
           "host": "The IP address or name of the battery's Wi-Fi or LAN module, or of the converter on its RS485 port.",
           "port": "8899 for the Wi-Fi or LAN module (Solarman), 502 for Modbus TCP, or the converter's own port.",
           "transport": "Automatic tries Solarman, Modbus TCP and RTU over TCP in the order the port suggests.",
           "logger_serial": "Only for the Solarman protocol, and read from the logger when left empty.",
-          "slave": "Left at 1, the addresses 1 to 8 are tried, which finds each tower of a system of several towers. Any other address is tried alone.",
-          "send_statistics": "One report per day to {endpoint}: the integration's version, Home Assistant's version and installation type, the country you configured in Home Assistant, an approximate position rounded to about 11 km, the battery family (Force H1, H2 or H3), how it is reached (Wi-Fi or LAN module, Modbus TCP, RS485 converter or the Solarman cloud), how many modules and cells per module it has, its firmware, whether cell data is read, and how many polls failed since the last report. No reading: no voltage, no charge, no temperature. Never a name, an address, an exact position, a serial number or an entity name, and your IP address is not stored. It also sends a random id created when the integration was installed, so that the daily reports can be kept apart and erased on request (the server keeps it only as a hash, and it says nothing about who you are), a hash that links the beolink plugins running on the same Home Assistant, how many warnings and errors the integration logged since the previous report, and whether it is running or waiting to start again, never the messages themselves or the reason. Switching this off stops the reporting, and the installation is marked as having stopped. What has already been sent stays: it is anonymous, carries no free text and is stored per day, and which installations have existed is what the statistics are for. Erasure on request, from whoever runs the service. The full list: {privacy_url}"
+          "slave": "Left at 1, the addresses 1 to 8 are tried, which finds each tower of a system of several towers. Any other address is tried alone."
         }
       },
       "dhcp_confirm": {
         "title": "{name}",
-        "description": "A {name} answered at {host}. Set it up?",
-        "data": {
-          "send_statistics": "Send anonymous usage statistics"
-        },
-        "data_description": {
-          "send_statistics": "One report per day to {endpoint}: the integration's version, Home Assistant's version and installation type, the country you configured in Home Assistant, an approximate position rounded to about 11 km, the battery family (Force H1, H2 or H3), how it is reached (Wi-Fi or LAN module, Modbus TCP, RS485 converter or the Solarman cloud), how many modules and cells per module it has, its firmware, whether cell data is read, and how many polls failed since the last report. No reading: no voltage, no charge, no temperature. Never a name, an address, an exact position, a serial number or an entity name, and your IP address is not stored. It also sends a random id created when the integration was installed, so that the daily reports can be kept apart and erased on request (the server keeps it only as a hash, and it says nothing about who you are), a hash that links the beolink plugins running on the same Home Assistant, how many warnings and errors the integration logged since the previous report, and whether it is running or waiting to start again, never the messages themselves or the reason. Switching this off stops the reporting, and the installation is marked as having stopped. What has already been sent stays: it is anonymous, carries no free text and is stored per day, and which installations have existed is what the statistics are for. Erasure on request, from whoever runs the service. The full list: {privacy_url}"
-        }
+        "description": "A {name} answered at {host}. Set it up?"
       },
       "cloud": {
         "title": "Solarman cloud",
@@ -64,13 +52,11 @@
           "app_secret": "App secret",
           "account": "Account (e-mail or user name)",
           "password": "Password",
-          "org_id": "Organisation id (business accounts only)",
-          "send_statistics": "Send anonymous usage statistics"
+          "org_id": "Organisation id (business accounts only)"
         },
         "data_description": {
           "password": "Only its SHA-256 hash is stored, which is what Solarman's API asks for.",
-          "org_id": "Leave empty for a private SOLARMAN Smart account.",
-          "send_statistics": "One report per day to {endpoint}: the integration's version, Home Assistant's version and installation type, the country you configured in Home Assistant, an approximate position rounded to about 11 km, the battery family (Force H1, H2 or H3), how it is reached (Wi-Fi or LAN module, Modbus TCP, RS485 converter or the Solarman cloud), how many modules and cells per module it has, its firmware, whether cell data is read, and how many polls failed since the last report. No reading: no voltage, no charge, no temperature. Never a name, an address, an exact position, a serial number or an entity name, and your IP address is not stored. It also sends a random id created when the integration was installed, so that the daily reports can be kept apart and erased on request (the server keeps it only as a hash, and it says nothing about who you are), a hash that links the beolink plugins running on the same Home Assistant, how many warnings and errors the integration logged since the previous report, and whether it is running or waiting to start again, never the messages themselves or the reason. Switching this off stops the reporting, and the installation is marked as having stopped. What has already been sent stays: it is anonymous, carries no free text and is stored per day, and which installations have existed is what the statistics are for. Erasure on request, from whoever runs the service. The full list: {privacy_url}"
+          "org_id": "Leave empty for a private SOLARMAN Smart account."
         }
       },
       "cloud_pick": {
@@ -78,6 +64,13 @@
         "description": "The account has several batteries. Pick the one to set up.",
         "data": {
           "battery": "Battery"
+        }
+      },
+      "statistics": {
+        "title": "Anonymous statistics",
+        "description": "Help us develop the integration and fix faults faster: send an anonymous report once a day to {endpoint}. It tells us which versions, models and set-ups are in use and how many warnings and errors the integration logged, never what they said. The report holds the integration's and Home Assistant's versions and installation type, the country you configured in Home Assistant, an approximate position rounded to about 11 km, the battery family (Force H1, H2 or H3), how it is reached (Wi-Fi or LAN module, Modbus TCP, RS485 converter or the Solarman cloud), how many modules and cells per module it has, its firmware, whether cell data is read, how many polls failed since the last report and a random id for this installation, but no reading: no voltage, no charge, no temperature. The box is unticked: nothing is sent unless you tick it, and you can change it later under Configure.\n\nNever a name, an address, an exact position, a serial number or an entity name, and your IP address is not stored. Unticking it later stops the reports; what was already sent stays, anonymous and per day, and is erased on request. The full list: {privacy_url}",
+        "data": {
+          "send_statistics": "Send anonymous usage statistics"
         }
       },
       "reauth_confirm": {

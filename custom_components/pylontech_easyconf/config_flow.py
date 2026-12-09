@@ -116,10 +116,6 @@ def _local_data(result: ProbeResult, host: str, mac: str | None = None) -> dict:
     return data
 
 
-def _stats_field(default: bool = True) -> dict:
-    return {vol.Optional(CONF_SEND_STATISTICS, default=default): bool}
-
-
 def _number(minimum: int, maximum: int, step: int = 1, unit: str | None = None) -> NumberSelector:
     config = NumberSelectorConfig(min=minimum, max=maximum, step=step,
                                   mode=NumberSelectorMode.BOX)
@@ -128,8 +124,8 @@ def _number(minimum: int, maximum: int, step: int = 1, unit: str | None = None) 
     return NumberSelector(config)
 
 
-def _manual_schema(current: dict[str, Any], with_stats: bool = True) -> vol.Schema:
-    fields: dict[Any, Any] = {
+def _manual_schema(current: dict[str, Any]) -> vol.Schema:
+    return vol.Schema({
         vol.Required(CONF_HOST, default=current.get(CONF_HOST, "")): str,
         vol.Required(CONF_PORT, default=current.get(CONF_PORT, 8899)): _number(1, 65535),
         vol.Required(CONF_TRANSPORT, default=current.get(CONF_TRANSPORT, AUTO)): SelectSelector(
@@ -141,10 +137,7 @@ def _manual_schema(current: dict[str, Any], with_stats: bool = True) -> vol.Sche
             description={"suggested_value": str(current.get(CONF_LOGGER_SERIAL) or "")},
         ): str,
         vol.Required(CONF_SLAVE, default=current.get(CONF_SLAVE, DEFAULT_SLAVE)): _number(1, 247),
-    }
-    if with_stats:
-        fields.update(_stats_field())
-    return vol.Schema(fields)
+    })
 
 
 def _password() -> TextSelector:
@@ -198,6 +191,8 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
         self._candidate: tuple[ProbeResult, str, str | None] | None = None
         self._cloud: dict[str, Any] = {}
         self._batteries: list[dict] = []
+        # The entry to be made, held while the last step asks about the statistics.
+        self._pending: tuple[str, dict[str, Any], dict[str, Any]] | None = None
 
     @staticmethod
     @callback
@@ -274,11 +269,9 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
                 _unique_id(result, found.ip, result.port), raise_on_progress=False
             )
             self._abort_if_unique_id_configured(updates={CONF_HOST: found.ip})
-            return self.async_create_entry(
-                title=_title(result.identity.model),
-                data=_local_data(result, found.ip,
-                                 format_mac(found.mac) if found.mac else None),
-                options={CONF_SEND_STATISTICS: user_input.get(CONF_SEND_STATISTICS, True)},
+            return await self._finish(
+                _title(result.identity.model),
+                _local_data(result, found.ip, format_mac(found.mac) if found.mac else None),
             )
         options = [
             SelectOptionDict(value=str(index), label=_found_label(result, found))
@@ -290,9 +283,8 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required("battery", default="0"): SelectSelector(
                     SelectSelectorConfig(options=options, mode=SelectSelectorMode.LIST)
                 ),
-                **_stats_field(),
             }),
-            description_placeholders={"count": str(len(self._found)), **STATS_PLACEHOLDERS},
+            description_placeholders={"count": str(len(self._found))},
         )
 
     # An address typed in.
@@ -328,11 +320,7 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
                     _unique_id(result, host, result.port), raise_on_progress=False
                 )
                 self._abort_if_unique_id_configured(updates={CONF_HOST: host})
-                return self.async_create_entry(
-                    title=_title(result.identity.model),
-                    data=_local_data(result, host),
-                    options={CONF_SEND_STATISTICS: user_input.get(CONF_SEND_STATISTICS, True)},
-                )
+                return await self._finish(_title(result.identity.model), _local_data(result, host))
             errors["base"] = error or "cannot_connect"
         return self.async_show_form(
             step_id="manual",
@@ -340,7 +328,6 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
                 _manual_schema({}), user_input or {}
             ),
             errors=errors,
-            description_placeholders=STATS_PLACEHOLDERS,
         )
 
     # A logger Home Assistant saw on the network.
@@ -373,20 +360,12 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
         assert self._candidate is not None
         result, ip, mac = self._candidate
         if user_input is not None:
-            return self.async_create_entry(
-                title=_title(result.identity.model),
-                data=_local_data(result, ip, mac),
-                options={CONF_SEND_STATISTICS: user_input.get(CONF_SEND_STATISTICS, True)},
-            )
+            return await self._finish(_title(result.identity.model), _local_data(result, ip, mac))
         self._set_confirm_only()
         return self.async_show_form(
             step_id="dhcp_confirm",
-            data_schema=vol.Schema(_stats_field()),
-            description_placeholders={
-                "name": _title(result.identity.model),
-                "host": ip,
-                **STATS_PLACEHOLDERS,
-            },
+            data_schema=vol.Schema({}),
+            description_placeholders={"name": _title(result.identity.model), "host": ip},
         )
 
     # The Solarman cloud.
@@ -411,7 +390,6 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_ACCOUNT: user_input[CONF_ACCOUNT].strip(),
                 CONF_PASSWORD_SHA256: hash_password(user_input[CONF_PASSWORD]),
                 CONF_ORG_ID: (user_input.get(CONF_ORG_ID) or "").strip() or None,
-                CONF_SEND_STATISTICS: user_input.get(CONF_SEND_STATISTICS, True),
             }
             try:
                 self._batteries = await self._cloud_client(self._cloud).batteries()
@@ -433,7 +411,6 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
             vol.Required(CONF_ACCOUNT): str,
             vol.Required(CONF_PASSWORD): _password(),
             vol.Optional(CONF_ORG_ID): str,
-            **_stats_field(),
         })
         if user_input:
             secret = (CONF_PASSWORD, CONF_APP_SECRET)
@@ -443,7 +420,7 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="cloud",
             data_schema=schema,
             errors=errors,
-            description_placeholders={**CLOUD_PLACEHOLDERS, **STATS_PLACEHOLDERS},
+            description_placeholders=CLOUD_PLACEHOLDERS,
         )
 
     async def async_step_cloud_pick(self, user_input: dict[str, Any] | None = None
@@ -471,17 +448,43 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(sn, raise_on_progress=False)
         self._abort_if_unique_id_configured()
         model = model_name(str(device.get("deviceModel") or "") or None)
-        stats = self._cloud.pop(CONF_SEND_STATISTICS, True)
-        return self.async_create_entry(
-            title=_title(model, " (Solarman)"),
-            data={
+        return await self._finish(
+            _title(model, " (Solarman)"),
+            {
                 CONF_SOURCE: SOURCE_CLOUD,
                 **self._cloud,
                 CONF_DEVICE_SN: sn,
                 CONF_STATION_NAME: device.get("stationName"),
                 CONF_MODEL: model,
             },
-            options={CONF_SEND_STATISTICS: stats, CONF_SCAN_INTERVAL: DEFAULT_CLOUD_INTERVAL},
+            {CONF_SCAN_INTERVAL: DEFAULT_CLOUD_INTERVAL},
+        )
+
+    # The last step of every way in: the anonymous statistics.
+
+    async def _finish(self, title: str, data: dict[str, Any],
+                      options: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Hold the entry and ask about the statistics before it is made."""
+        self._pending = (title, data, options or {})
+        return await self.async_step_statistics()
+
+    async def async_step_statistics(self, user_input: dict[str, Any] | None = None
+                                    ) -> ConfigFlowResult:
+        """Ask before anything is reported. The box is unticked, and the answer
+        is stored either way; it can be changed later under Configure."""
+        assert self._pending is not None
+        if user_input is not None:
+            title, data, options = self._pending
+            # The same battery may have been set up in another window meanwhile.
+            self._abort_if_unique_id_configured()
+            send = bool(user_input.get(CONF_SEND_STATISTICS, False))
+            return self.async_create_entry(
+                title=title, data=data, options={**options, CONF_SEND_STATISTICS: send}
+            )
+        return self.async_show_form(
+            step_id="statistics",
+            data_schema=vol.Schema({vol.Optional(CONF_SEND_STATISTICS, default=False): bool}),
+            description_placeholders=STATS_PLACEHOLDERS,
         )
 
     # A new password or secret for the cloud.
@@ -536,7 +539,7 @@ class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
             errors["base"] = error or "cannot_connect"
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=_manual_schema(user_input or dict(entry.data), with_stats=False),
+            data_schema=_manual_schema(user_input or dict(entry.data)),
             errors=errors,
         )
 

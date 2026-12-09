@@ -6,6 +6,11 @@
   the year, the month and a running number that starts at 0 every month
   (see Versions in the README). HACS and Home Assistant rank it above 0.2.0,
   the last version numbered the old way.
+- **Setup asks about the anonymous statistics.** The last step of setting up
+  the integration asks whether to send the anonymous daily report, with the
+  box unticked. The report helps us develop the integration and find and fix
+  faults faster, so we would be glad if you tick it; it can be changed any
+  time under Configure.
 - **Ready for Home Assistant 2026.12.** 2026.12 made a device's information a
   dataclass and warns, four times at every start, about an integration that
   reads or sets it as a dictionary; from 2027.12 that stops working. The
