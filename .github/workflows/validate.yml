@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ha: ["2026.5.0", "2026.9.4"]
+        ha: ["2026.5.0", "2026.9.4", "2026.12.1"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

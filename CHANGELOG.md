@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.1] - 2026-12-09
+
+- **Ready for Home Assistant 2026.12.** 2026.12 made a device's information a
+  dataclass and warns, four times at every start, about an integration that
+  reads or sets it as a dictionary; from 2027.12 that stops working. The
+  battery's and the modules' devices are now built from their fields in one
+  go, as every release since 2026.5 takes them. Nothing changes on the device
+  pages.
+- The real Home Assistant check in the repository's tests now also runs on
+  2026.12.1, and fails on any such warning.
+
 ## [0.2.0] - 2026-11-26
 
 - **A dashboard for the battery.** Tick *Show the battery on the Pylontech

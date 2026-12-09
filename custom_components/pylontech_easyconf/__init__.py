@@ -26,7 +26,7 @@ from .const import (
     SOURCE_CLOUD,
 )
 from .coordinator import PylontechConfigEntry, PylontechCoordinator, entry_config
-from .entity import stack_device
+from .entity import stack_device_fields
 from .stats import async_setup_stats, async_stop_stats
 from .stats_extra import FailureCounter, build_extra
 
@@ -89,7 +89,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: PylontechConfigEntry) ->
     # The stack's device first, so the modules' devices can name it as the one
     # they sit under.
     device = dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id, **stack_device(coordinator)
+        config_entry_id=entry.entry_id, **stack_device_fields(coordinator)
     )
     coordinator.stack_device_id = device.id
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

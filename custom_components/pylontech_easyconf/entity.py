@@ -16,8 +16,10 @@ from .coordinator import PylontechCoordinator
 
 #: Home Assistant 2026.8 links a device to the one it sits under by that
 #: device's id, and deprecates the identifier tuple it took before; the
-#: releases before it know only the tuple.
-VIA_DEVICE_ID = "via_device_id" in (DeviceInfo.__required_keys__ | DeviceInfo.__optional_keys__)
+#: releases before it know only the tuple. Read from the annotations, which
+#: the TypedDict of old and the dataclass of 2026.12 both have: 2026.12
+#: reports reading its __required_keys__ or __optional_keys__.
+VIA_DEVICE_ID = "via_device_id" in getattr(DeviceInfo, "__annotations__", {})
 
 
 def base_id(coordinator: PylontechCoordinator) -> str:
@@ -26,38 +28,48 @@ def base_id(coordinator: PylontechCoordinator) -> str:
     return entry.unique_id or entry.entry_id
 
 
-def stack_device(coordinator: PylontechCoordinator) -> DeviceInfo:
+def stack_device_fields(coordinator: PylontechCoordinator) -> dict:
+    """The stack device's fields as a plain dict, for the device registry.
+
+    Home Assistant 2026.12 made DeviceInfo a dataclass and reports reading,
+    setting or unpacking it as a dict, so every field is known before the
+    DeviceInfo is made, and the registry call takes this dict instead.
+    """
     identity = coordinator.identity
     entry = coordinator.config_entry
     assert entry is not None
     model = identity.model or "Force"
-    info = DeviceInfo(
-        identifiers={(DOMAIN, base_id(coordinator))},
-        manufacturer=MANUFACTURER,
-        name=f"{MANUFACTURER} {model}",
-        model=model,
-        sw_version=identity.firmware,
-        serial_number=identity.serial,
-    )
+    fields: dict = {
+        "identifiers": {(DOMAIN, base_id(coordinator))},
+        "manufacturer": MANUFACTURER,
+        "name": f"{MANUFACTURER} {model}",
+        "model": model,
+        "sw_version": identity.firmware,
+        "serial_number": identity.serial,
+    }
     if mac := entry.data.get(CONF_MAC):
-        info["connections"] = {(CONNECTION_NETWORK_MAC, mac)}
-    return info
+        fields["connections"] = {(CONNECTION_NETWORK_MAC, mac)}
+    return fields
+
+
+def stack_device(coordinator: PylontechCoordinator) -> DeviceInfo:
+    return DeviceInfo(**stack_device_fields(coordinator))
 
 
 def module_device(coordinator: PylontechCoordinator, number: int) -> DeviceInfo:
     model = coordinator.identity.model or "Force"
-    info = DeviceInfo(
+    if VIA_DEVICE_ID and coordinator.stack_device_id:
+        under = {"via_device_id": coordinator.stack_device_id}
+    else:
+        under = {"via_device": (DOMAIN, base_id(coordinator))}
+    return DeviceInfo(
         identifiers={(DOMAIN, f"{base_id(coordinator)}_module_{number}")},
         manufacturer=MANUFACTURER,
         translation_key="module",
         translation_placeholders={"model": model, "number": str(number)},
         model=f"{model} module",
+        **under,
     )
-    if VIA_DEVICE_ID and coordinator.stack_device_id:
-        info["via_device_id"] = coordinator.stack_device_id
-    else:
-        info["via_device"] = (DOMAIN, base_id(coordinator))  # type: ignore[typeddict-unknown-key]
-    return info
 
 
 class PylontechEntity(CoordinatorEntity[PylontechCoordinator]):
