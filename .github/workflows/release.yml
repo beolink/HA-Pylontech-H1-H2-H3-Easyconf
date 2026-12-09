@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.1.0 (matching manifest.json's version) and this checks
+# Push a tag like v26.12.0 (matching manifest.json's version) and this checks
 # everything once more and creates the GitHub Release HACS installs from,
 # with the notes from CHANGELOG.md.
 
