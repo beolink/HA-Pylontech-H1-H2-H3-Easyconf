@@ -18,14 +18,14 @@ from homeassistant.loader import async_get_integration
 
 from .const import (
     CONF_CELL_DATA,
-    CONF_DASHBOARD,
+    CONF_SEND_STATISTICS,
     CONF_SOURCE,
     CONF_TRANSPORT,
-    DASHBOARD_PENDING,
     DOMAIN,
     SOURCE_CLOUD,
 )
 from .coordinator import PylontechConfigEntry, PylontechCoordinator, entry_config
+from .dashboard import async_setup_frontend
 from .entity import stack_device_fields
 from .stats import async_setup_stats, async_stop_stats
 from .stats_extra import FailureCounter, build_extra
@@ -65,6 +65,26 @@ def _stats_extra_for(entry: ConfigEntry) -> dict:
     )
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Bring an entry up to the config flow's version.
+
+    Minor version 2 stores the statistics choice in the options and has no
+    dashboard option. An entry of minor version 1 that stored no choice
+    reported; the choice it ran with is written down, so it goes on as it
+    was. Entries made since are created at minor version 2 with the answer
+    to the set-up's unticked box, and are never touched here.
+    """
+    if entry.version > 1:
+        return False
+    if entry.minor_version < 2:
+        options = dict(entry.options)
+        if CONF_SEND_STATISTICS not in options and CONF_SEND_STATISTICS not in entry.data:
+            options[CONF_SEND_STATISTICS] = True
+        options.pop("dashboard", None)
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: PylontechConfigEntry) -> bool:
     # Armed before anything that can raise, and stopped only from
     # async_unload_entry: Home Assistant runs an entry's on-unload callbacks
@@ -93,13 +113,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: PylontechConfigEntry) ->
     )
     coordinator.stack_device_id = device.id
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    if entry.entry_id in hass.data.get(DASHBOARD_PENDING, ()):
-        # The options were just saved (config_flow.py): the dashboard is built
-        # now that the entities are what the new options make them. Imported
-        # here, so a house without the dashboard never loads it.
-        from . import dashboard
-
-        await dashboard.async_apply_pending(hass, entry.entry_id)
+    await async_setup_frontend(hass)
     return True
 
 
@@ -115,9 +129,3 @@ async def async_unload_entry(hass: HomeAssistant, entry: PylontechConfigEntry) -
 
 async def async_remove_entry(hass: HomeAssistant, entry: PylontechConfigEntry) -> None:
     _FAILURES.pop(entry.entry_id, None)
-    hass.data.get(DASHBOARD_PENDING, set()).discard(entry.entry_id)
-    if entry.options.get(CONF_DASHBOARD):
-        # Off the dashboard with it, and the dashboard too if it was the last.
-        from . import dashboard
-
-        await dashboard.async_apply_safely(hass, exclude=entry.entry_id)

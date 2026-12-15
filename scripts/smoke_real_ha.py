@@ -18,7 +18,9 @@ answer is stored either way.
 2. A logger that misses polls: the last reading kept for two, unavailable at
    the third, back at the next answer.
 3. The options: a new interval, cell data off and its entities gone, through
-   the options flow's own reload.
+   the options flow's own reload. The dashboard strategy's websocket command
+   draws the battery's entities, and nothing is written to Lovelace. An entry
+   of minor version 1 keeps the statistics choice it ran with.
 4. The diagnostics, without the address and the serial numbers.
 5. Reconfigure to the same battery, and the same battery once more (refused).
 6. The network search: a logger found over UDP, a Force H3 behind it offered
@@ -96,9 +98,8 @@ async def boot(config_dir: str):
     assert await bootstrap.async_load_base_functionality(hass)
     hass.auth = await ha_auth.auth_manager_from_config(hass, [{"type": "homeassistant"}], [])
     assert await async_setup_component(hass, "homeassistant", {})
-    # What the dashboard needs of a house: Lovelace, which brings the HTTP
-    # server's configuration with it (nothing listens, Home Assistant is never
-    # started here), and the notifications.
+    # What a house has: the HTTP server's configuration (nothing listens, Home
+    # Assistant is never started here), Lovelace and the notifications.
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         free = probe.getsockname()[1]
@@ -306,35 +307,41 @@ async def run(hass, failures: list[str]) -> None:
         assert not [r for r in battery.requests[-6:] if r[0] >= 0x1500]
         ok("options: interval 15 s, cell data off, the cells' entities removed")
 
-        # 3b. The dashboard: ticked in the options, built by the set-up that
-        # follows the reload, built again by saving the dialog, a person's own
-        # tab kept, and gone with the battery.
-        from homeassistant.components import persistent_notification
+        # 3b. The dashboard strategy: no box under Configure, nothing written
+        # to Lovelace, and the websocket command the strategy asks drawing the
+        # battery's current entities.
+        from homeassistant.components import websocket_api
 
-        from custom_components.pylontech_easyconf import dashboard, dashboard_views
-
-        boards = dashboard._dashboards(hass)
-        assert boards is not None and dashboard_views.URL_PATH not in boards
+        from custom_components.pylontech_easyconf import dashboard
+        from custom_components.pylontech_easyconf.const import STRATEGY_URL
 
         async def save_options(**changes) -> None:
             form = await hass.config_entries.options.async_init(entry.entry_id)
-            assert "dashboard" in form["data_schema"].schema, form["data_schema"].schema
+            assert "dashboard" not in form["data_schema"].schema, form["data_schema"].schema
             done = await hass.config_entries.options.async_configure(form["flow_id"], {
-                "scan_interval": 15, "cell_data": False, "dashboard": True,
-                "send_statistics": False, **changes,
+                "scan_interval": 15, "cell_data": False, "send_statistics": False, **changes,
             })
             assert kind(done) == "create_entry", done
             await hass.async_block_till_done()
             assert entry.state is ConfigEntryState.LOADED
 
-        async def tabs() -> list[str]:
-            return [v.get("path") for v in (await board.async_load(False))["views"]]
+        handler, _schema = hass.data[websocket_api.DOMAIN][dashboard.WS_DASHBOARD]
+
+        def strategy(lang: str | None = "en") -> dict:
+            answers: list = []
+            connection = type("Connection", (), {
+                "send_result": lambda self, msg_id, result: answers.append(result)})()
+            handler(hass, connection, {"id": 1, "type": dashboard.WS_DASHBOARD,
+                                       **({"language": lang} if lang else {})})
+            assert len(answers) == 1, answers
+            return answers[0]
+
+        def tabs() -> list[str]:
+            return [v.get("path") for v in strategy()["views"]]
 
         await save_options()
-        board = boards[dashboard_views.URL_PATH]
-        assert board.mode == "storage"
-        assert await tabs() == ["overview", "modules"]  # cell data is off
-        built = await board.async_load(False)
+        assert tabs() == ["overview", "modules"]  # cell data is off
+        built = strategy()
         status = built["views"][0]["sections"][0]["cards"]
         assert status[0]["heading"] == "Pylontech Force H2", status[0]
         assert status[1]["entity"] == entity_id("sensor", f"{s}_soc"), status[1]
@@ -344,35 +351,43 @@ async def run(hass, failures: list[str]) -> None:
         module = built["views"][1]["sections"][1]["cards"]
         assert module[0]["heading"] == "Force H2 module 1", module[0]
         assert module[1]["entity"] == entity_id("sensor", f"{s}_m1_voltage"), module[1]
-        notes = persistent_notification._async_get_or_create_notifications(hass)
-        assert "1 battery" in notes[dashboard.NOTIFICATION_ID]["message"], notes
-        # Settings > Dashboards has it, under an id of the collection's choosing.
-        assert dashboard._item_id(dashboard._collection(hass)), "not in the collection"
-
-        # A tab of the owner's own, and a generated tab changed by hand.
-        built["views"].append({"title": "Mine", "path": "mine", "cards": []})
-        built["views"][0]["sections"] = []
-        await board.async_save(built)
-        await save_options()  # nothing changed: no reload, built at once
-        assert await tabs() == ["overview", "modules", "mine"]
-        assert len((await board.async_load(False))["views"][0]["sections"]) == 3
+        assert strategy("sv")["views"][0]["title"] == "Översikt"
         await save_options(cell_data=True)  # a reload, and the cells with it
-        assert await tabs() == ["overview", "modules", "cells", "mine"]
-        cells = (await board.async_load(False))["views"][2]["sections"]
+        assert tabs() == ["overview", "modules", "cells"]
+        cells = strategy()["views"][2]["sections"]
         assert len(cells) == 2 and len(cells[0]["cards"][1]["entities"]) == 30, cells[0]
         assert cells[0]["cards"][1]["entities"][0] == {
             "entity": entity_id("sensor", f"{s}_m1_cell_1_voltage"), "name": "1"}
+        await save_options()  # cell data off as before
+        lovelace = hass.data["lovelace"]
+        boards = getattr(lovelace, "dashboards", None) or lovelace.get("dashboards", {})
+        assert "pylontech-easyconf" not in boards, list(boards)
+        routes = {getattr(r, "canonical", "") for r in hass.http.app.router.resources()}
+        assert STRATEGY_URL in routes, sorted(routes)
+        ok("dashboard strategy: no box under Configure, nothing written to Lovelace, the "
+           "websocket command draws the battery's current entities, cells with cell data")
 
-        await save_options(cell_data=True, dashboard=False)  # off: the owner's tab stays
-        assert await tabs() == ["mine"]
-        assert "tabs you added" in notes[dashboard.NOTIFICATION_ID]["message"]
-        await save_options()  # on again, cell data off as before
-        assert await tabs() == ["overview", "modules", "mine"]
-        mine = await board.async_load(False)
-        mine["views"] = [v for v in mine["views"] if v.get("path") != "mine"]
-        await board.async_save(mine)
-        ok("dashboard: built when ticked, rebuilt by saving, cells with cell data, "
-           "the owner's own tab kept")
+        # 3c. An entry from before the statistics were asked for (minor
+        # version 1) keeps the choice it ran with; a stored choice stays.
+        stored = dict(entry.options)
+        for old, expected in (({}, True), ({"send_statistics": False}, False)):
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
+            hass.config_entries.async_update_entry(
+                entry, minor_version=1,
+                options={**{k: v for k, v in stored.items() if k != "send_statistics"},
+                         "dashboard": True, **old})
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await hass.async_block_till_done()
+            assert entry.state is ConfigEntryState.LOADED
+            assert entry.minor_version == 2
+            assert entry.options["send_statistics"] is expected, entry.options
+            assert "dashboard" not in entry.options, entry.options
+        hass.config_entries.async_update_entry(entry, options=stored)
+        await hass.async_block_till_done()
+        assert entry.options["send_statistics"] is False
+        ok("migration: an entry of minor version 1 keeps the statistics it ran with, a stored "
+           "choice stays, and the old dashboard option is dropped")
 
         # 4. The diagnostics, after a poll that failed: its error text names
         # the address, which the file must not.
@@ -428,10 +443,10 @@ async def run(hass, failures: list[str]) -> None:
         assert not er.async_entries_for_config_entry(ents, entry.entry_id)
         assert not dr.async_entries_for_config_entry(devs, entry.entry_id)
         ok("unloaded with the connection closed, removed with its devices and entities")
-        assert dashboard_views.URL_PATH not in boards, list(boards)
-        assert dashboard._item_id(dashboard._collection(hass)) is None
-        assert "removed" in notes[dashboard.NOTIFICATION_ID]["message"]
-        ok("dashboard: gone with its last battery")
+        empty = strategy()["views"]
+        assert len(empty) == 1, empty
+        assert "No Pylontech Easyconf battery" in empty[0]["cards"][0]["content"], empty
+        ok("dashboard strategy: a note when no battery is left")
 
     # 6. The network search, and DHCP. First the broadcast addresses Home
     # Assistant's network integration gives, unpatched.

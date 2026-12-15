@@ -178,45 +178,30 @@ def test_two_batteries_of_different_names_keep_their_names():
 def test_a_battery_with_nothing_enabled_is_left_out():
     empty = {"name": "Pylontech Force H3", "hint": "…0001", "entities": {}, "names": {},
              "modules": []}
-    assert dv.build_dashboard([empty], "en")["views"] == []
     assert dv.batteries_shown([empty]) == 0
     assert dv.batteries_shown([empty, _battery()]) == 1
 
 
-def test_a_rebuild_replaces_its_own_tabs_and_keeps_the_rest():
-    mine = {"title": "My notes", "path": "notes", "cards": []}
-    existing = {"title": "Batteries", "strategy": {"type": "x"},
-                "views": [{"title": "Old", "path": "overview"}, mine,
-                          {"title": "Old cells", "path": "cells"}]}
-    merged = dv.merge(existing, dv.build_dashboard([_battery()], "en"))
-    assert merged["title"] == "Batteries" and "strategy" not in merged
-    assert [v["path"] for v in merged["views"]] == ["overview", "modules", "cells", "notes"]
-    assert merged["views"][0]["title"] == "Overview"
-    assert dv.merge(None, {"title": "Pylontech", "views": []}) == {"title": "Pylontech",
-                                                                    "views": []}
+def test_nothing_to_show_is_one_note_in_the_language_asked_for():
+    """The strategy always gets a dashboard back, even before a battery is set up."""
+    empty = {"name": "Pylontech Force H3", "hint": "…0001", "entities": {}, "names": {},
+             "modules": []}
+    for batteries, lang, words in (([], "en", "No Pylontech Easyconf battery"),
+                                   ([empty], "sv", "Inget batteri från Pylontech Easyconf")):
+        views = dv.build_dashboard(batteries, lang)["views"]
+        assert len(views) == 1 and views[0]["path"] == "overview"
+        assert views[0]["cards"] == [{"type": "markdown", "content": dv.TEXT[lang]["none"]}]
+        assert words in views[0]["cards"][0]["content"]
 
 
-def test_taking_the_batteries_off_keeps_a_person_s_own_tabs():
-    mine = {"title": "My notes", "path": "notes", "cards": []}
-    built = dv.merge({"views": [mine]}, dv.build_dashboard([_battery()], "en"))
-    assert dv.without_own(built)["views"] == [mine]
-    assert dv.without_own(dv.build_dashboard([_battery()], "en"))["views"] == []
-
-
-def test_the_notification_says_what_happened():
-    assert dv.notification_text("en", 1) == (
-        "The Pylontech dashboard now shows 1 battery. [Open it](/pylontech-easyconf)")
-    assert "3 batterier" in dv.notification_text("sv", 3)
-    assert "1 batteri." in dv.notification_text("sv", 1)
-    assert dv.notification_text("sv", 0) == "Dashboarden Pylontech är borttagen."
-    assert "egna flikar" in dv.notification_text("sv", 0, kept_tabs=2)
-    assert "tabs you added" in dv.notification_text("en", 0, kept_tabs=1)
+def test_nothing_of_the_old_stored_dashboard_is_left():
+    """The layout is handed to the strategy; nothing merges into or writes a dashboard."""
+    for gone in ("merge", "without_own", "notification_text", "URL_PATH", "OWN_PATHS"):
+        assert not hasattr(dv, gone), gone
 
 
 def test_no_dashes_in_the_dashboard_s_texts():
-    text = json.dumps(dv.TEXT, ensure_ascii=False) + "".join(
-        dv.notification_text(lang, n, k) for lang in ("en", "sv") for n in (0, 1, 2)
-        for k in (0, 1))
+    text = json.dumps(dv.TEXT, ensure_ascii=False)
     assert chr(0x2013) not in text and chr(0x2014) not in text
 
 

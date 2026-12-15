@@ -1,4 +1,4 @@
-"""Layout of the Pylontech dashboard, built from a plain description of the batteries.
+"""Layout of the Pylontech dashboard strategy, built from a plain description of the batteries.
 
 Free of Home Assistant on purpose, like registers.py, so the layout can be
 tested without an installation (tests/test_dashboard.py). dashboard.py looks
@@ -27,16 +27,12 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-URL_PATH = "pylontech-easyconf"  # Lovelace wants a hyphen in a dashboard's path
 TITLE = "Pylontech"
 ICON = "mdi:home-battery"
 
 OVERVIEW_PATH = "overview"
 MODULES_PATH = "modules"
 CELLS_PATH = "cells"
-#: The tabs this module owns. Building the dashboard again replaces them and
-#: keeps every other tab a person added to the dashboard by hand.
-OWN_PATHS = frozenset({OVERVIEW_PATH, MODULES_PATH, CELLS_PATH})
 
 HOURS = 24
 
@@ -105,6 +101,7 @@ TEXT = {
         "all_modules": "Alla moduler", "module_voltages": "Modulspänningar",
         "module_temperatures": "Modultemperaturer", "temperatures": "Temperaturer",
         "module": "Modul {number}",
+        "none": "Inget batteri från Pylontech Easyconf är uppsatt ännu.",
     },
     "en": {
         "overview": "Overview", "modules": "Modules", "cells": "Cells",
@@ -112,6 +109,7 @@ TEXT = {
         "all_modules": "All modules", "module_voltages": "Module voltages",
         "module_temperatures": "Module temperatures", "temperatures": "Temperatures",
         "module": "Module {number}",
+        "none": "No Pylontech Easyconf battery is set up yet.",
     },
 }
 
@@ -325,49 +323,12 @@ def build_dashboard(batteries: Iterable[Mapping[str, Any]], lang: str | None) ->
         if sections:
             views.append({"title": title, "path": path, "icon": icon, "type": "sections",
                           "max_columns": columns, "sections": sections})
+    if not views:
+        views.append({"title": text["overview"], "path": OVERVIEW_PATH, "icon": ICON,
+                      "cards": [{"type": "markdown", "content": text["none"]}]})
     return {"title": TITLE, "views": views}
 
 
 def batteries_shown(batteries: Iterable[Mapping[str, Any]]) -> int:
     """How many batteries a dashboard built from these would show."""
     return len(_named(batteries or []))
-
-
-def merge(existing: Mapping[str, Any] | None, generated: Mapping[str, Any]) -> dict[str, Any]:
-    """Put the generated tabs first and keep everything else a person added."""
-    config: dict[str, Any] = {}
-    kept: list[Any] = []
-    if isinstance(existing, Mapping):
-        # A strategy would make Lovelace pass over the tabs written here.
-        config = {k: v for k, v in existing.items() if k not in ("views", "strategy")}
-        old = existing.get("views")
-        kept = [v for v in (old if isinstance(old, list) else [])
-                if not (isinstance(v, Mapping) and v.get("path") in OWN_PATHS)]
-    config.setdefault("title", generated.get("title", TITLE))
-    config["views"] = list(generated.get("views") or []) + kept
-    return config
-
-
-def without_own(existing: Mapping[str, Any] | None) -> dict[str, Any]:
-    """The dashboard with this module's tabs taken out and the rest as it was."""
-    return merge(existing, {"title": TITLE, "views": []})
-
-
-def notification_text(lang: str | None, batteries: int, kept_tabs: int = 0) -> str:
-    """What the person sees after the dashboard was built or taken away."""
-    swedish = language(lang) == "sv"
-    if batteries:
-        if swedish:
-            what = "1 batteri" if batteries == 1 else f"{batteries} batterier"
-            return f"Dashboarden {TITLE} visar nu {what}. [Öppna den](/{URL_PATH})"
-        what = "1 battery" if batteries == 1 else f"{batteries} batteries"
-        return f"The {TITLE} dashboard now shows {what}. [Open it](/{URL_PATH})"
-    if kept_tabs:
-        if swedish:
-            return (f"Batterierna är borttagna från dashboarden {TITLE}. Dina egna flikar står "
-                    f"kvar. [Öppna den](/{URL_PATH})")
-        return (f"The batteries are off the {TITLE} dashboard. The tabs you added are still "
-                f"there. [Open it](/{URL_PATH})")
-    if swedish:
-        return f"Dashboarden {TITLE} är borttagen."
-    return f"The {TITLE} dashboard is removed."

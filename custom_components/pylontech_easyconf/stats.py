@@ -63,7 +63,7 @@ ENDPOINT = "https://stats.rnet.se/api/v1/report"
 #: 3 added the config entry's state.
 SCHEMA_VERSION = 3
 
-#: Option key that controls reporting. On unless the user turns it off.
+#: Option key that controls reporting. Off unless the user ticks it.
 OPTION_KEY = "send_statistics"
 
 #: Where the armed reporters live, keyed by (domain, entry_id).
@@ -121,7 +121,7 @@ def _coarse(value: float | None) -> float | None:
 
 
 def stats_enabled(entry: ConfigEntry) -> bool:
-    """True unless the user has switched reporting off.
+    """True only where the user has switched reporting on.
 
     Options win, then data: some integrations keep their settings in the entry
     data and only ever write an empty options dict, and the switch must work
@@ -131,7 +131,7 @@ def stats_enabled(entry: ConfigEntry) -> bool:
     if OPTION_KEY in options:
         return bool(options[OPTION_KEY])
     data = getattr(entry, "data", None) or {}
-    return bool(data.get(OPTION_KEY, True))
+    return bool(data.get(OPTION_KEY, False))
 
 
 class _LogCounter(logging.Handler):

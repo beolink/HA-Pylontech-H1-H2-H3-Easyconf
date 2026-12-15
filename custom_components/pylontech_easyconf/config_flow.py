@@ -53,7 +53,6 @@ from .const import (
     CONF_APP_ID,
     CONF_APP_SECRET,
     CONF_CELL_DATA,
-    CONF_DASHBOARD,
     CONF_DEVICE_SN,
     CONF_LOGGER_SERIAL,
     CONF_MAC,
@@ -183,6 +182,9 @@ def _found_label(result: ProbeResult, found: discovery.FoundLogger) -> str:
 
 class PylontechConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+    #: 2: the statistics choice is stored and the dashboard option is gone
+    #: (async_migrate_entry).
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         self._found: list[tuple[ProbeResult, discovery.FoundLogger]] = []
@@ -551,8 +553,8 @@ class PylontechOptionsFlow(OptionsFlowWithReload):
         current = {**entry.data, **entry.options}
         cloud = entry.data.get(CONF_SOURCE) == SOURCE_CLOUD
         if user_input is not None:
-            was_on = current.get(CONF_SEND_STATISTICS, True)
-            if was_on and not user_input.get(CONF_SEND_STATISTICS, True):
+            was_on = current.get(CONF_SEND_STATISTICS, False)
+            if was_on and not user_input.get(CONF_SEND_STATISTICS, was_on):
                 # Switching it off sends the one call that tells the service
                 # the installation has stopped reporting, rather than merely
                 # going quiet; what was sent stays there. Imported here:
@@ -562,19 +564,8 @@ class PylontechOptionsFlow(OptionsFlowWithReload):
 
                 await async_forget_install(self.hass, entry, DOMAIN)
             options = {**entry.options, **user_input}
-            if options.get(CONF_DASHBOARD) or entry.options.get(CONF_DASHBOARD):
-                # Saving with the box ticked builds the dashboard again, and
-                # unticking it takes the battery off. Imported here: only this
-                # branch needs Lovelace.
-                from . import dashboard
-
-                if options == dict(entry.options):
-                    # Nothing changed, so no reload follows: built now.
-                    await dashboard.async_apply_safely(self.hass)
-                else:
-                    # Built by the set-up that follows the reload, when the
-                    # entities are what the new options make them.
-                    dashboard.async_request(self.hass, entry.entry_id)
+            # The dashboard box of 26.12.0 and earlier: there is no option now.
+            options.pop("dashboard", None)
             return self.async_create_entry(data=options)
         if cloud:
             interval = _number(MIN_CLOUD_INTERVAL, MAX_CLOUD_INTERVAL, 60, "s")
@@ -588,10 +579,8 @@ class PylontechOptionsFlow(OptionsFlowWithReload):
         }
         if not cloud:
             fields[vol.Required(CONF_CELL_DATA, default=current.get(CONF_CELL_DATA, True))] = bool
-        fields[vol.Required(CONF_DASHBOARD,
-                            default=bool(current.get(CONF_DASHBOARD, False)))] = bool
         fields[vol.Optional(CONF_SEND_STATISTICS,
-                            default=current.get(CONF_SEND_STATISTICS, True))] = bool
+                            default=current.get(CONF_SEND_STATISTICS, False))] = bool
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(fields),

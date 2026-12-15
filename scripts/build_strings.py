@@ -22,6 +22,8 @@ PACKAGE = ROOT / "custom_components" / "pylontech_easyconf"
 
 STATS = {
     "en": (
+        "We ask for it: the report is the quickest way for us to rule out sources of faults and "
+        "to tune how the integration reads and works out its values, and it is much appreciated. "
         "One report per day to {endpoint}: the integration's version, Home Assistant's version "
         "and installation type, the country you configured in Home Assistant, an approximate "
         "position rounded to about 11 km, the battery family (Force H1, H2 or H3), how it is "
@@ -41,6 +43,8 @@ STATS = {
         "whoever runs the service. The full list: {privacy_url}"
     ),
     "sv": (
+        "Vi ber om den: rapporten är det snabbaste sättet för oss att utesluta felkällor och "
+        "finjustera hur integrationen läser och räknar fram sina värden, och den uppskattas mycket. "
         "En rapport per dygn till {endpoint}: integrationens version, Home Assistants version och "
         "installationstyp, landet du angett i Home Assistant, en ungefärlig position avrundad till "
         "ungefär 11 km, batteriets familj (Force H1, H2 eller H3), hur det nås (wifi- eller "
@@ -63,36 +67,41 @@ STATS = {
 #: The last step of every set-up, which asks with the box unticked.
 STATS_SETUP = {
     "en": (
-        "Help us develop the integration and fix faults faster: send an anonymous report once a "
-        "day to {endpoint}. It tells us which versions, models and set-ups are in use and how many "
-        "warnings and errors the integration logged, never what they said. The report holds the "
-        "integration's and Home Assistant's versions and installation type, the country you "
-        "configured in Home Assistant, an approximate position rounded to about 11 km, the battery "
-        "family (Force H1, H2 or H3), how it is reached (Wi-Fi or LAN module, Modbus TCP, RS485 "
-        "converter or the Solarman cloud), how many modules and cells per module it has, its "
-        "firmware, whether cell data is read, how many polls failed since the last report and a "
-        "random id for this installation, but no reading: no voltage, no charge, no temperature. "
+        "We ask you to tick the box: the anonymous daily report is the quickest way for us to rule "
+        "out as many sources of faults as possible and to tune how the integration reads and works "
+        "out its values on each battery family, connection and firmware. It is much appreciated. "
         "The box is unticked: nothing is sent unless you tick it, and you can change it later "
-        "under Configure.\n\nNever a name, an address, an exact position, a serial number or an "
-        "entity name, and your IP address is not stored. Unticking it later stops the reports; "
-        "what was already sent stays, anonymous and per day, and is erased on request. The full "
-        "list: {privacy_url}"
+        "under Configure.\n\nWhat it holds: one report a day to {endpoint}, telling us which "
+        "versions, models and set-ups are in use and how many warnings and errors the integration "
+        "logged, never what they said. The report holds the integration's and Home Assistant's "
+        "versions and installation type, the country you configured in Home Assistant, an "
+        "approximate position rounded to about 11 km, the battery family (Force H1, H2 or H3), how "
+        "it is reached (Wi-Fi or LAN module, Modbus TCP, RS485 converter or the Solarman cloud), "
+        "how many modules and cells per module it has, its firmware, whether cell data is read, "
+        "how many polls failed since the last report and a random id for this installation, but "
+        "no reading: no voltage, no charge, no temperature.\n\nNever a name, an address, an exact "
+        "position, a serial number or an entity name, and your IP address is not stored. "
+        "Unticking it later stops the reports; what was already sent stays, anonymous and per "
+        "day, and is erased on request. The full list: {privacy_url}"
     ),
     "sv": (
-        "Hjälp oss att utveckla integrationen och åtgärda fel snabbare: skicka en anonym rapport "
-        "en gång per dygn till {endpoint}. Den visar vilka versioner, modeller och uppsättningar "
-        "som används och hur många varningar och fel integrationen loggat, aldrig vad de sa. "
-        "Rapporten innehåller integrationens och Home Assistants versioner och installationstyp, "
-        "landet du angett i Home Assistant, en ungefärlig position avrundad till ungefär 11 km, "
-        "batteriets familj (Force H1, H2 eller H3), hur det nås (wifi- eller LAN-modul, Modbus "
-        "TCP, RS485-omvandlare eller Solarman-molnet), hur många moduler och celler per modul det "
-        "har, dess firmware, om celldata läses, hur många avläsningar som misslyckats sedan förra "
+        "Vi ber dig kryssa i rutan: den anonyma dygnsrapporten är det snabbaste sättet för oss att "
+        "utesluta så många felkällor som möjligt och att finjustera hur integrationen läser och "
+        "räknar fram sina värden för varje batterifamilj, anslutning och firmware. Det uppskattas "
+        "mycket. Rutan är tom: ingenting skickas om du inte kryssar i den, och du kan ändra det "
+        "senare under Konfigurera.\n\nVad den innehåller: en rapport per dygn till {endpoint}, "
+        "som visar vilka versioner, modeller och uppsättningar som används och hur många "
+        "varningar och fel integrationen loggat, aldrig vad de sa. Rapporten innehåller "
+        "integrationens och Home Assistants versioner och installationstyp, landet du angett i "
+        "Home Assistant, en ungefärlig position avrundad till ungefär 11 km, batteriets familj "
+        "(Force H1, H2 eller H3), hur det nås (wifi- eller LAN-modul, Modbus TCP, "
+        "RS485-omvandlare eller Solarman-molnet), hur många moduler och celler per modul det har, "
+        "dess firmware, om celldata läses, hur många avläsningar som misslyckats sedan förra "
         "rapporten och ett slumpat id för installationen, men inga mätvärden: ingen spänning, "
-        "ingen laddning, ingen temperatur. Rutan är tom: ingenting skickas om du inte kryssar i "
-        "den, och du kan ändra det senare under Konfigurera.\n\nAldrig namn, adress, exakt "
-        "position, serienummer eller entitetsnamn, och din IP-adress sparas inte. Kryssar du ur "
-        "den senare slutar rapporterna; det som redan skickats står kvar, anonymt och per dygn, "
-        "och raderas på begäran. Hela listan: {privacy_url}"
+        "ingen laddning, ingen temperatur.\n\nAldrig namn, adress, exakt position, serienummer "
+        "eller entitetsnamn, och din IP-adress sparas inte. Kryssar du ur den senare slutar "
+        "rapporterna; det som redan skickats står kvar, anonymt och per dygn, och raderas på "
+        "begäran. Hela listan: {privacy_url}"
     ),
 }
 
@@ -331,10 +340,6 @@ def options(lang: str) -> dict:
                 "data": {
                     "scan_interval": "Seconds between readings" if en else "Sekunder mellan avläsningar",
                     "cell_data": "Read every cell" if en else "Läs varje cell",
-                    "dashboard": (
-                        "Show the battery on the Pylontech dashboard" if en
-                        else "Visa batteriet på dashboarden Pylontech"
-                    ),
                     "send_statistics": STATS_LABEL[lang],
                 },
                 "data_description": {
@@ -349,27 +354,6 @@ def options(lang: str) -> dict:
                         if en else
                         "Varje cells spänning och temperatur. Avstängt läses modulerna och stapelns "
                         "högsta och lägsta cell ändå, med betydligt färre frågor till loggaren."
-                    ),
-                    "dashboard": (
-                        "Builds a dashboard named Pylontech in the sidebar: an overview, the "
-                        "modules and every cell of each battery that has this ticked. It is built "
-                        "again from the battery's current entities every time this dialog is saved "
-                        "with the box ticked, so save once more after a change: a module added, "
-                        "cell data switched on or off, an entity enabled or renamed. What you "
-                        "changed by hand on the three generated tabs is replaced then; tabs you "
-                        "added yourself are kept. Unticked, the battery is taken off the "
-                        "dashboard, and the dashboard goes with its last battery unless you added "
-                        "tabs of your own."
-                        if en else
-                        "Bygger en dashboard med namnet Pylontech i sidofältet: en översikt, "
-                        "modulerna och varje cell för de batterier som har rutan ikryssad. Den "
-                        "byggs om från batteriets nuvarande entiteter varje gång den här dialogen "
-                        "sparas med rutan ikryssad, så spara en gång till efter en ändring: en "
-                        "modul till, celldata av eller på, en entitet aktiverad eller omdöpt. Det "
-                        "du ändrat för hand på de tre genererade flikarna ersätts då; flikar du "
-                        "själv lagt till står kvar. Avkryssad tas batteriet bort från "
-                        "dashboarden, och dashboarden försvinner med sitt sista batteri om du "
-                        "inte lagt till egna flikar."
                     ),
                     "send_statistics": STATS[lang],
                 },

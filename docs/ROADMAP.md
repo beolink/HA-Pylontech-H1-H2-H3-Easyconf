@@ -135,13 +135,13 @@ and from a third tower. The diagnostics file holds both blocks since 0.2.0.
 18. **A picture of the cells** in place of 192 numbers: a small card of the
     integration's own that draws each module's cells as bars between the
     lowest and the highest, the outliers marked.
-19. **Built again when a release changes the layout**, for those who ask for
-    it in the options, with tabs changed by hand left alone.
+19. ~~**Built again when a release changes the layout.**~~ Done in 26.12.1:
+    the dashboard is a strategy, drawn afresh each time it is opened.
 20. **A System tab** for towers in parallel, with (2).
 21. **Names in the viewer's language.** The tiles carry the names Home
     Assistant registered, which are in the server's language.
-22. **A button and an action** that build the dashboard, for those who
-    automate.
+22. ~~**A button and an action** that build the dashboard.~~ Not needed
+    since 26.12.1: nothing is built or stored.
 
 ## 6. Hardware not seen yet
 

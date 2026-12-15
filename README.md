@@ -137,14 +137,25 @@ diagnostic sensor under Solarman's own name.
 - **Read every cell** (local only). Off, the cells' entities go and a reading
   takes four requests instead of twenty or more on a large Force H3 string; the
   modules and the stack's highest and lowest cell are still read.
-- **Show the battery on the Pylontech dashboard**, see the next section.
 - **Send anonymous usage statistics**, see below. Off stops the reporting;
   what was sent stays.
 
 ### The dashboard
 
-Tick *Show the battery on the Pylontech dashboard* under *Configure* and a
-dashboard named **Pylontech** appears in the sidebar, with three tabs:
+The integration makes no dashboard and writes nothing to your dashboards. It
+brings a dashboard **strategy**; you choose whether to use it. Add a
+dashboard (*Settings, Dashboards, Add dashboard, New dashboard from
+scratch*), open it, choose *Edit dashboard* in its menu, then *Raw
+configuration editor*, and replace what is there with:
+
+```yaml
+strategy:
+  type: custom:pylontech-easyconf
+```
+
+Add `language: sv` (or `en`) under `type` to pin the language; otherwise it
+follows your profile. Each time the dashboard is opened, it is drawn from the
+batteries' current entities, with three tabs:
 
 - **Overview:** the state of charge as a gauge, state, power, energy left,
   voltage, current, temperature, health and cycles; the energy charged and
@@ -160,15 +171,22 @@ dashboard named **Pylontech** appears in the sidebar, with three tabs:
   and for a battery read through the cloud.
 
 It is made of the cards Home Assistant ships, so there is nothing else to
-install. Several batteries share the one dashboard; two of the same name are
-told apart by the end of their serial numbers.
+install, and the integration loads the strategy in the frontend itself, so no
+resource has to be added. Every battery set up is on it; two of the same name
+are told apart by the end of their serial numbers. A module added, cell data
+switched on or off, an entity enabled, hidden or renamed shows the next time
+the dashboard is opened.
 
-The dashboard is built when the dialog is saved with the box ticked, and
-never by itself. So after a change (a module added, cell data switched on or
-off, an entity enabled or renamed), open *Configure* and save once more.
-What you changed by hand on the three tabs is replaced then; tabs you added
-yourself are kept. Unticked, the battery is taken off the dashboard, and the
-dashboard goes with its last battery unless you added tabs of your own.
+Nothing of it is stored, so there is nothing an update could overwrite. To
+change it by hand, choose *Take control* in the dashboard's menu: Home
+Assistant then turns it into an ordinary dashboard of your own, which the
+integration never touches.
+
+**From 26.12.0 or earlier:** the box *Show the battery on the Pylontech
+dashboard* is gone. A dashboard named *Pylontech* that an earlier version
+built stays where it is, as an ordinary dashboard of yours, and is no longer
+updated. To get the strategy's instead, replace its raw configuration with
+the three lines above, or delete it under *Settings, Dashboards*.
 
 ## How it behaves
 
@@ -240,12 +258,14 @@ logger:
 
 ## Anonymous statistics
 
-We would be glad if you tick the box. The daily report is how we see which
-versions, models and set-ups are actually in use and where the integration
-logs warnings and errors, so we can develop it further and find and fix
-faults faster, also the ones nobody has reported. The last step of setting up
-the integration asks, with the box unticked; change it any time under
-*Settings, Devices and services, Pylontech Easyconf, Configure*.
+**We ask you to tick the box, and it is much appreciated.** The anonymous
+daily report is the quickest way for us to rule out as many sources of faults
+as possible and to tune how the integration reads and works out its values on
+each battery family, connection and firmware. It shows which versions,
+models and set-ups are actually in use and where the integration logs
+warnings and errors, also the ones nobody has reported. The last step of
+setting up the integration asks, with the box unticked; change it any time
+under *Settings, Devices and services, Pylontech Easyconf, Configure*.
 
 The report goes to stats.rnet.se once a day, as from every beolink
 integration: its version, Home Assistant's version and installation type,
@@ -277,7 +297,8 @@ sockets against `tests/fake_logger.py` (a Solarman logger, a Modbus TCP
 gateway and an RS485 converter in one) and the cloud against
 `tests/fake_cloud.py`. `scripts/smoke_real_ha.py` runs the whole integration
 under a real Home Assistant against the same fakes: every set-up path, the
-options, the dashboard, the diagnostics, an outage and a refused login.
+options, the dashboard strategy, the migration of an older entry, the
+diagnostics, an outage and a refused login.
 
 ```bash
 pip install homeassistant==2026.9.4
