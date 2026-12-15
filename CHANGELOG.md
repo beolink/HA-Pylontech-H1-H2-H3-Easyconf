@@ -1,5 +1,24 @@
 # Changelog
 
+## [26.12.2]
+
+- **German, French, Spanish and Portuguese.** The set-up, Configure, the
+  errors, the entities' names and states and the dashboard are in English,
+  Swedish, German, French, Spanish and Portuguese.
+- **The dashboard speaks the language of your profile.** Its tabs, headings
+  and names follow the language set in each user's profile, whatever
+  language the server runs in: the names are the integration's own in that
+  language, a module is named as its device is, and a name somebody gave an
+  entity is kept. A profile in another language gets English; `language:`
+  under `type` still shows one language to everybody.
+- **No cut-off values or names.** The cells' grid has five cells to a row,
+  so a value like 3.335 V shows whole on a computer, a tablet and a phone.
+  The energy tiles sit under the headings Today and In total and say only
+  Charged and Discharged, and names that were cut off on half a row (BMS
+  temperature, the highest, lowest, warmest and coldest cell, health, energy
+  left) have a shorter label on the dashboard, measured in every language
+  from a phone's width up.
+
 ## [26.12.1] - 2026-12-15
 
 - **No dashboard is made any more: a dashboard strategy instead.** The

@@ -1,0 +1,328 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Pylontech Force",
+        "description": "Como deve o Home Assistant chegar à bateria?",
+        "menu_options": {
+          "discover": "Procurar na rede o módulo Wi-Fi ou LAN da bateria",
+          "manual": "Introduzir um endereço",
+          "cloud": "Através da nuvem Solarman"
+        }
+      },
+      "discover_none": {
+        "title": "Nenhuma bateria encontrada",
+        "description": "{loggers} registadores Solarman responderam à pesquisa e {gateways} outros endereços aceitaram uma ligação nas portas Modbus 8899 e 502, mas nenhum tinha por trás um BMS Pylontech que ainda não esteja configurado. A seguir pode introduzir um endereço manualmente: o do módulo Wi-Fi ou LAN da bateria, ou o de um conversor na sua porta RS485."
+      },
+      "pick": {
+        "title": "Baterias encontradas",
+        "description": "Responderam {count} baterias Pylontech. Escolha a que pretende configurar; configure as outras da mesma forma depois.",
+        "data": {
+          "battery": "Bateria"
+        }
+      },
+      "manual": {
+        "title": "Endereço da bateria",
+        "description": "O módulo de controlo da bateria tem um módulo Wi-Fi (Force H2) ou portas Wi-Fi e LAN (Force H3), que respondem na porta 8899. Um conversor na porta RS485 do BMS responde na sua própria porta.",
+        "data": {
+          "host": "Endereço",
+          "port": "Porta",
+          "transport": "Protocolo",
+          "logger_serial": "Número de série do registador (opcional)",
+          "slave": "Endereço Modbus do BMS"
+        },
+        "data_description": {
+          "host": "O endereço IP ou o nome do módulo Wi-Fi ou LAN da bateria, ou do conversor na sua porta RS485.",
+          "port": "8899 para o módulo Wi-Fi ou LAN (Solarman), 502 para Modbus TCP, ou a própria porta do conversor.",
+          "transport": "Automático experimenta Solarman, Modbus TCP e RTU sobre TCP pela ordem que a porta sugere.",
+          "logger_serial": "Apenas para o protocolo Solarman; é lido do registador se ficar vazio.",
+          "slave": "Deixado em 1, são experimentados os endereços 1 a 8, o que encontra cada torre de um sistema com várias torres. Qualquer outro endereço é experimentado sozinho."
+        }
+      },
+      "dhcp_confirm": {
+        "title": "{name}",
+        "description": "Um {name} respondeu em {host}. Configurá-lo?"
+      },
+      "cloud": {
+        "title": "Nuvem Solarman",
+        "description": "O segundo caminho, quando o registador da bateria não está acessível na rede local. Os dados têm até cinco minutos e menos valores do que o caminho local: nenhuma célula individual. A OpenAPI da Solarman ({openapi_url}) precisa de um ID de aplicação e de um segredo de aplicação, que o apoio ao cliente da Solarman ({service_mail}) fornece a pedido, além da conta que usa na aplicação SOLARMAN Smart.",
+        "data": {
+          "app_id": "ID da aplicação",
+          "app_secret": "Segredo da aplicação",
+          "account": "Conta (e-mail ou nome de utilizador)",
+          "password": "Palavra-passe",
+          "org_id": "ID da organização (apenas contas empresariais)"
+        },
+        "data_description": {
+          "password": "Só é guardado o seu hash SHA-256, que é o que a API da Solarman pede.",
+          "org_id": "Deixe vazio para uma conta SOLARMAN Smart particular."
+        }
+      },
+      "cloud_pick": {
+        "title": "Baterias na nuvem",
+        "description": "A conta tem várias baterias. Escolha a que pretende configurar.",
+        "data": {
+          "battery": "Bateria"
+        }
+      },
+      "statistics": {
+        "title": "Estatísticas anónimas",
+        "description": "Pedimos-lhe que assinale a caixa: o relatório diário anónimo é para nós a forma mais rápida de excluir o maior número possível de fontes de falhas e de afinar a forma como a integração lê e calcula os seus valores para cada família de baterias, cada ligação e cada firmware. É muito apreciado. A caixa está por assinalar: nada é enviado a menos que a assinale, e pode alterá-lo mais tarde em Configurar.\n\nO que contém: um relatório por dia para {endpoint}, que nos mostra que versões, modelos e configurações estão em uso e quantos avisos e erros a integração registou, nunca o que diziam. O relatório contém as versões da integração e do Home Assistant e o tipo de instalação, o país configurado no Home Assistant, uma posição aproximada arredondada a cerca de 11 km, a família da bateria (Force H1, H2 ou H3), como é acedida (módulo Wi-Fi ou LAN, Modbus TCP, conversor RS485 ou a nuvem Solarman), quantos módulos e células por módulo tem, o seu firmware, se os dados das células são lidos, quantas leituras falharam desde o último relatório e um identificador aleatório para esta instalação, mas nenhuma medição: nem tensão, nem carga, nem temperatura.\n\nNunca um nome, um endereço, uma posição exata, um número de série ou um nome de entidade, e o seu endereço IP não é guardado. Se desmarcar a caixa mais tarde, os relatórios param; o que já foi enviado fica, anónimo e por dia, e é apagado a pedido. A lista completa: {privacy_url}",
+        "data": {
+          "send_statistics": "Enviar estatísticas de utilização anónimas"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nuvem Solarman",
+        "description": "A Solarman já não aceita as credenciais de {account}. Introduza novamente o segredo da aplicação e a palavra-passe.",
+        "data": {
+          "app_secret": "Segredo da aplicação",
+          "password": "Palavra-passe"
+        }
+      },
+      "reconfigure": {
+        "title": "Endereço da bateria",
+        "description": "Um novo endereço para a mesma bateria, por exemplo depois de o módulo ter obtido um novo endereço IP.",
+        "data": {
+          "host": "Endereço",
+          "port": "Porta",
+          "transport": "Protocolo",
+          "logger_serial": "Número de série do registador (opcional)",
+          "slave": "Endereço Modbus do BMS"
+        },
+        "data_description": {
+          "host": "O endereço IP ou o nome do módulo Wi-Fi ou LAN da bateria, ou do conversor na sua porta RS485.",
+          "port": "8899 para o módulo Wi-Fi ou LAN (Solarman), 502 para Modbus TCP, ou a própria porta do conversor.",
+          "transport": "Automático experimenta Solarman, Modbus TCP e RTU sobre TCP pela ordem que a porta sugere.",
+          "logger_serial": "Apenas para o protocolo Solarman; é lido do registador se ficar vazio.",
+          "slave": "Deixado em 1, são experimentados os endereços 1 a 8, o que encontra cada torre de um sistema com várias torres. Qualquer outro endereço é experimentado sozinho."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nada respondeu nesse endereço e porta. Verifique o endereço e se o Home Assistant chega a essa rede.",
+      "no_battery": "O módulo respondeu, mas nenhum BMS Pylontech respondeu por trás dele. A bateria está ligada? Num sistema com várias torres, o BMS de cada torre tem o seu próprio endereço Modbus: deixado em 1, são experimentados os endereços 1 a 8; qualquer outro endereço é experimentado sozinho.",
+      "not_pylontech": "Respondeu um dispositivo que se identificou como algo diferente de um BMS Pylontech, por exemplo o registador de um inversor.",
+      "invalid_serial": "O número de série do registador tem apenas dígitos. Deixe-o vazio para que seja lido do registador.",
+      "invalid_auth": "A Solarman recusou o ID da aplicação, o segredo da aplicação ou a conta.",
+      "cloud_unreachable": "A nuvem Solarman não respondeu. Tente novamente daqui a pouco.",
+      "no_cloud_battery": "A conta não tem nenhuma bateria na nuvem Solarman."
+    },
+    "abort": {
+      "already_configured": "Esta bateria já está configurada.",
+      "already_in_progress": "Esta bateria já está a ser configurada.",
+      "not_pylontech": "Nenhuma bateria Pylontech respondeu neste endereço.",
+      "reauth_successful": "As novas credenciais funcionam.",
+      "reconfigure_successful": "O novo endereço da bateria está guardado.",
+      "another_battery": "Nesse endereço respondeu uma bateria diferente da que está configurada aqui.",
+      "reconfigure_cloud": "Uma bateria lida através da nuvem não tem endereço para alterar. Se a palavra-passe ou o segredo mudaram, o Home Assistant pede-os por si."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Pylontech Easyconf",
+        "data": {
+          "scan_interval": "Segundos entre leituras",
+          "cell_data": "Ler cada célula",
+          "send_statistics": "Enviar estatísticas de utilização anónimas"
+        },
+        "data_description": {
+          "scan_interval": "Localmente, 10 segundos no mínimo; a nuvem tem dados novos a cada cinco minutos.",
+          "cell_data": "A tensão e a temperatura de cada célula. Desativado, os módulos e a célula mais alta e mais baixa da pilha continuam a ser lidos, com muito menos pedidos ao registador.",
+          "send_statistics": "Pedimos-lhe que as ative: o relatório é para nós a forma mais rápida de excluir fontes de falhas e de afinar a forma como a integração lê e calcula os seus valores, e é muito apreciado. Um relatório por dia para {endpoint}: a versão da integração, a versão e o tipo de instalação do Home Assistant, o país configurado no Home Assistant, uma posição aproximada arredondada a cerca de 11 km, a família da bateria (Force H1, H2 ou H3), como é acedida (módulo Wi-Fi ou LAN, Modbus TCP, conversor RS485 ou a nuvem Solarman), quantos módulos e células por módulo tem, o seu firmware, se os dados das células são lidos, e quantas leituras falharam desde o último relatório. Nenhuma medição: nem tensão, nem carga, nem temperatura. Nunca um nome, um endereço, uma posição exata, um número de série ou um nome de entidade, e o seu endereço IP não é guardado. Envia também um identificador aleatório criado ao instalar a integração, para que os relatórios diários possam ser distinguidos e apagados a pedido (o servidor só o guarda como hash, e não diz nada sobre quem é), um hash que liga as extensões beolink no mesmo Home Assistant, quantos avisos e erros a integração registou desde o relatório anterior, e se está a funcionar ou à espera de voltar a arrancar, nunca as mensagens em si nem o motivo. Desativar isto para os relatórios, e a instalação é marcada como tendo parado. O que já foi enviado fica: é anónimo, não tem texto livre e é guardado por dia, e saber que instalações existiram é precisamente para o que servem as estatísticas. Apagamento a pedido, junto de quem gere o serviço. A lista completa: {privacy_url}"
+        }
+      }
+    }
+  },
+  "selector": {
+    "transport": {
+      "options": {
+        "auto": "Automático",
+        "solarman_v5": "Solarman (módulo Wi-Fi ou LAN)",
+        "modbus_tcp": "Modbus TCP",
+        "rtu_over_tcp": "Modbus RTU sobre TCP (conversor RS485)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "bms_temperature": {
+        "name": "Temperatura do BMS"
+      },
+      "cell_count": {
+        "name": "Células"
+      },
+      "cell_temperature": {
+        "name": "Temperatura célula {cell}"
+      },
+      "cell_temperature_max": {
+        "name": "Célula mais quente",
+        "state_attributes": {
+          "module": {
+            "name": "Módulo"
+          },
+          "cell": {
+            "name": "Célula"
+          }
+        }
+      },
+      "cell_temperature_min": {
+        "name": "Célula mais fria",
+        "state_attributes": {
+          "module": {
+            "name": "Módulo"
+          },
+          "cell": {
+            "name": "Célula"
+          }
+        }
+      },
+      "cell_voltage": {
+        "name": "Tensão célula {cell}"
+      },
+      "cell_voltage_max": {
+        "name": "Tensão de célula mais alta",
+        "state_attributes": {
+          "module": {
+            "name": "Módulo"
+          },
+          "cell": {
+            "name": "Célula"
+          }
+        }
+      },
+      "cell_voltage_min": {
+        "name": "Tensão de célula mais baixa",
+        "state_attributes": {
+          "module": {
+            "name": "Módulo"
+          },
+          "cell": {
+            "name": "Célula"
+          }
+        }
+      },
+      "cell_voltage_spread": {
+        "name": "Diferença de tensão entre células"
+      },
+      "charge_current_limit": {
+        "name": "Limite de corrente de carga"
+      },
+      "charge_today": {
+        "name": "Carregado hoje"
+      },
+      "charge_total": {
+        "name": "Carregado no total"
+      },
+      "charge_voltage_limit": {
+        "name": "Limite de tensão de carga"
+      },
+      "current": {
+        "name": "Corrente"
+      },
+      "cycles": {
+        "name": "Ciclos"
+      },
+      "discharge_current_limit": {
+        "name": "Limite de corrente de descarga"
+      },
+      "discharge_today": {
+        "name": "Descarregado hoje"
+      },
+      "discharge_total": {
+        "name": "Descarregado no total"
+      },
+      "discharge_voltage_limit": {
+        "name": "Limite de tensão de descarga"
+      },
+      "module_count": {
+        "name": "Módulos"
+      },
+      "module_temperature": {
+        "name": "Temperatura"
+      },
+      "module_temperature_max": {
+        "name": "Módulo mais quente",
+        "state_attributes": {
+          "module": {
+            "name": "Módulo"
+          },
+          "cell": {
+            "name": "Célula"
+          }
+        }
+      },
+      "module_temperature_min": {
+        "name": "Módulo mais frio",
+        "state_attributes": {
+          "module": {
+            "name": "Módulo"
+          },
+          "cell": {
+            "name": "Célula"
+          }
+        }
+      },
+      "module_voltage": {
+        "name": "Tensão"
+      },
+      "module_voltage_max": {
+        "name": "Tensão de módulo mais alta",
+        "state_attributes": {
+          "module": {
+            "name": "Módulo"
+          },
+          "cell": {
+            "name": "Célula"
+          }
+        }
+      },
+      "module_voltage_min": {
+        "name": "Tensão de módulo mais baixa",
+        "state_attributes": {
+          "module": {
+            "name": "Módulo"
+          },
+          "cell": {
+            "name": "Célula"
+          }
+        }
+      },
+      "power": {
+        "name": "Potência"
+      },
+      "remaining_energy": {
+        "name": "Energia restante"
+      },
+      "soc": {
+        "name": "Estado de carga"
+      },
+      "soh": {
+        "name": "Estado de saúde"
+      },
+      "state": {
+        "name": "Estado",
+        "state": {
+          "charging": "A carregar",
+          "discharging": "A descarregar",
+          "idle": "Em repouso"
+        }
+      },
+      "voltage": {
+        "name": "Tensão"
+      }
+    },
+    "binary_sensor": {
+      "fully_charged": {
+        "name": "Bateria cheia"
+      }
+    }
+  },
+  "device": {
+    "module": {
+      "name": "{model} módulo {number}"
+    }
+  }
+}

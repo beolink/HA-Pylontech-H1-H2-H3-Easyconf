@@ -1,4 +1,4 @@
-"""The texts: generated, complete, and the same shape in English and Swedish."""
+"""The texts: generated, complete, and the same shape in every language."""
 
 import json
 from pathlib import Path
@@ -30,23 +30,44 @@ def test_the_files_are_what_the_generator_writes():
     assert result.returncode == 0, result.stdout
 
 
-def test_english_and_swedish_have_the_same_keys():
-    assert keys(load("translations/en.json")) == keys(load("translations/sv.json"))
+LANGUAGES = ("sv", "de", "fr", "es", "pt")
+
+
+def leaves(data, prefix=""):
+    for key, value in data.items():
+        path = f"{prefix}.{key}" if prefix else key
+        if isinstance(value, dict):
+            yield from leaves(value, path)
+        else:
+            yield path, value
+
+
+def test_every_language_has_the_same_keys_as_english():
+    for lang in LANGUAGES:
+        assert keys(load("translations/en.json")) == keys(load(f"translations/{lang}.json")), lang
     assert load("strings.json") == load("translations/en.json")
 
 
 def test_placeholders_match_between_the_languages():
-    en, sv = load("translations/en.json"), load("translations/sv.json")
+    en = dict(leaves(load("translations/en.json")))
+    for lang in LANGUAGES:
+        for path, text in leaves(load(f"translations/{lang}.json")):
+            found = set(re.findall(r"{(\w+)}", en[path])), set(re.findall(r"{(\w+)}", text))
+            assert found[0] == found[1], (lang, path)
 
-    def walk(a, b, path=""):
-        if isinstance(a, dict):
-            for key in a:
-                walk(a[key], b[key], f"{path}.{key}")
-        else:
-            found = set(re.findall(r"{(\w+)}", a)), set(re.findall(r"{(\w+)}", b))
-            assert found[0] == found[1], path
 
-    walk(en, sv)
+def test_no_english_left_in_the_other_languages():
+    """A text equal to the English one is a name, a number, a placeholder or a
+    word the language spells the same, never a sentence somebody forgot."""
+    same_anyway = {"{name}", "Pylontech Force", "Pylontech Easyconf", "Modbus TCP"}
+    spelled_the_same = {"de": {"Port"},
+                        "fr": {"Port", "Modules", "Module", "Cycles", "{model} module {number}"}}
+    en = dict(leaves(load("translations/en.json")))
+    for lang in LANGUAGES[1:]:
+        allowed = same_anyway | spelled_the_same.get(lang, set())
+        left = {path for path, text in leaves(load(f"translations/{lang}.json"))
+                if text == en[path] and text not in allowed}
+        assert not left, (lang, sorted(left))
 
 
 def test_every_translation_key_in_the_code_has_a_name():
@@ -77,6 +98,6 @@ def test_every_step_of_the_flows_has_its_texts():
 
 def test_no_dashes_in_the_texts():
     # The house style of these integrations: no en or em dash in a sentence.
-    for name in ("translations/en.json", "translations/sv.json"):
+    for name in ("translations/en.json", *(f"translations/{lang}.json" for lang in LANGUAGES)):
         text = (PACKAGE / name).read_text(encoding="utf-8")
         assert chr(0x2013) not in text and chr(0x2014) not in text, name

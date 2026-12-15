@@ -2,7 +2,8 @@
 
 Free of Home Assistant on purpose, like registers.py, so the layout can be
 tested without an installation (tests/test_dashboard.py). dashboard.py looks
-the entities up and hands this module one dict per battery:
+the entities up, names them in the language the frontend asks for (the user's
+profile language) and hands this module one dict per battery:
 
     {"name": str, "hint": str,
      "entities": {key: entity_id}, "names": {key: short entity name},
@@ -16,7 +17,8 @@ sensors' own keys (sensor.py). A key that is missing leaves its card out, so a
 battery read through the cloud gets no cells and one with cell data switched
 off no Cells tab. ``hint`` tells two batteries of the same name apart. A name
 that is missing is taken from SHORT, the dashboard's own shorter label for a
-sensor whose name does not fit a half-width tile.
+sensor whose name does not fit a half-width tile. Every text of the dashboard
+itself is in TEXT and SHORT, in Swedish, English and German.
 
 Only cards Home Assistant ships are used: nothing to install, and nothing
 that breaks when a frontend library moves on.
@@ -74,11 +76,10 @@ _STATUS_TILES = (
     ("bms_temperature", 6), ("soh", 6),
     ("cycles", 6),
 )
-_ENERGY_TILES = (
-    ("charge_today", 6), ("discharge_today", 6),
-    # Full width: "Discharged in total" is cut off on half a row.
-    ("charge_total", 12), ("discharge_total", 12),
-)
+# Under a heading each, Today and In total, so the tiles need only say
+# Charged and Discharged: "Discharged today" was cut off on half a row.
+_TODAY_TILES = (("charge_today", 6), ("discharge_today", 6))
+_TOTAL_TILES = (("charge_total", 6), ("discharge_total", 6))
 _CELL_TILES = (
     ("cell_voltage_max", 6), ("cell_voltage_min", 6),
     ("cell_voltage_spread", 12),
@@ -100,7 +101,7 @@ TEXT = {
         "energy": "Energi", "cell_balance": "Cellbalans", "limits": "BMS:ens gränser",
         "all_modules": "Alla moduler", "module_voltages": "Modulspänningar",
         "module_temperatures": "Modultemperaturer", "temperatures": "Temperaturer",
-        "module": "Modul {number}",
+        "module": "Modul {number}", "today": "I dag", "in_total": "Totalt",
         "none": "Inget batteri från Pylontech Easyconf är uppsatt ännu.",
     },
     "en": {
@@ -108,28 +109,95 @@ TEXT = {
         "energy": "Energy", "cell_balance": "Cell balance", "limits": "The BMS's limits",
         "all_modules": "All modules", "module_voltages": "Module voltages",
         "module_temperatures": "Module temperatures", "temperatures": "Temperatures",
-        "module": "Module {number}",
+        "module": "Module {number}", "today": "Today", "in_total": "In total",
         "none": "No Pylontech Easyconf battery is set up yet.",
     },
+    "de": {
+        "overview": "Übersicht", "modules": "Module", "cells": "Zellen",
+        "energy": "Energie", "cell_balance": "Zellbalance", "limits": "Grenzen des BMS",
+        "all_modules": "Alle Module", "module_voltages": "Modulspannungen",
+        "module_temperatures": "Modultemperaturen", "temperatures": "Temperaturen",
+        "module": "Modul {number}", "today": "Heute", "in_total": "Insgesamt",
+        "none": "Es ist noch keine Batterie von Pylontech Easyconf eingerichtet.",
+    },
+    "fr": {
+        "overview": "Aperçu", "modules": "Modules", "cells": "Cellules",
+        "energy": "Énergie", "cell_balance": "Équilibre des cellules", "limits": "Limites du BMS",
+        "all_modules": "Tous les modules", "module_voltages": "Tensions des modules",
+        "module_temperatures": "Températures des modules", "temperatures": "Températures",
+        "module": "Module {number}", "today": "Aujourd'hui", "in_total": "Au total",
+        "none": "Aucune batterie Pylontech Easyconf n'est encore configurée.",
+    },
+    "es": {
+        "overview": "Resumen", "modules": "Módulos", "cells": "Celdas",
+        "energy": "Energía", "cell_balance": "Equilibrio de celdas", "limits": "Límites del BMS",
+        "all_modules": "Todos los módulos", "module_voltages": "Tensiones de los módulos",
+        "module_temperatures": "Temperaturas de los módulos", "temperatures": "Temperaturas",
+        "module": "Módulo {number}", "today": "Hoy", "in_total": "En total",
+        "none": "Todavía no hay ninguna batería de Pylontech Easyconf configurada.",
+    },
+    "pt": {
+        "overview": "Visão geral", "modules": "Módulos", "cells": "Células",
+        "energy": "Energia", "cell_balance": "Equilíbrio das células", "limits": "Limites do BMS",
+        "all_modules": "Todos os módulos", "module_voltages": "Tensões dos módulos",
+        "module_temperatures": "Temperaturas dos módulos", "temperatures": "Temperaturas",
+        "module": "Módulo {number}", "today": "Hoje", "in_total": "No total",
+        "none": "Ainda não há nenhuma bateria do Pylontech Easyconf configurada.",
+    },
 }
+#: The languages the dashboard speaks; any other gets English.
+LANGUAGES = tuple(TEXT)
 
 
 #: Shorter labels for the sensors whose own names are cut off on a half-width
-#: tile ("Highest cell voltage" under the heading Cell balance). Used where
-#: dashboard.py passes no name, which it does for these unless a person named
-#: the entity themselves.
+#: tile ("Highest cell voltage" and "Cellule la plus chaude" under the heading
+#: Cell balance, "BMS temperature" and "Gesundheitszustand" next to another
+#: tile), measured in a real frontend from a phone's width up in every
+#: language. Used where dashboard.py passes no
+#: name, which it does for these unless a person named the entity themselves,
+#: so every language has every key.
 SHORT = {
     "sv": {"remaining_energy": "Energi kvar", "cell_voltage_max": "Högsta cell",
-           "cell_voltage_min": "Lägsta cell"},
+           "cell_voltage_min": "Lägsta cell", "cell_temperature_max": "Varmaste cell",
+           "cell_temperature_min": "Kallaste cell", "bms_temperature": "Temperatur",
+           "soh": "Batterihälsa", "charge_today": "Laddat", "discharge_today": "Urladdat",
+           "charge_total": "Laddat", "discharge_total": "Urladdat"},
     "en": {"remaining_energy": "Energy left", "cell_voltage_max": "Highest cell",
-           "cell_voltage_min": "Lowest cell"},
+           "cell_voltage_min": "Lowest cell", "cell_temperature_max": "Warmest cell",
+           "cell_temperature_min": "Coldest cell", "bms_temperature": "Temperature",
+           "soh": "State of health", "charge_today": "Charged", "discharge_today": "Discharged",
+           "charge_total": "Charged", "discharge_total": "Discharged"},
+    "de": {"remaining_energy": "Restenergie", "cell_voltage_max": "Höchste Zelle",
+           "cell_voltage_min": "Tiefste Zelle", "cell_temperature_max": "Wärmste Zelle",
+           "cell_temperature_min": "Kälteste Zelle", "bms_temperature": "Temperatur",
+           "soh": "Gesundheit", "charge_today": "Geladen", "discharge_today": "Entladen",
+           "charge_total": "Geladen", "discharge_total": "Entladen"},
+    "fr": {"remaining_energy": "En réserve", "cell_voltage_max": "Cellule max",
+           "cell_voltage_min": "Cellule min", "cell_temperature_max": "Plus chaude",
+           "cell_temperature_min": "Plus froide", "bms_temperature": "Température",
+           "soh": "État de santé", "charge_today": "Chargé", "discharge_today": "Déchargé",
+           "charge_total": "Chargé", "discharge_total": "Déchargé"},
+    "es": {"remaining_energy": "En reserva", "cell_voltage_max": "Celda máx.",
+           "cell_voltage_min": "Celda mín.", "cell_temperature_max": "Más caliente",
+           "cell_temperature_min": "Más fría", "bms_temperature": "Temperatura",
+           "soh": "Salud", "charge_today": "Cargado", "discharge_today": "Descargado",
+           "charge_total": "Cargado", "discharge_total": "Descargado"},
+    "pt": {"remaining_energy": "Em reserva", "cell_voltage_max": "Célula máx.",
+           "cell_voltage_min": "Célula mín.", "cell_temperature_max": "Mais quente",
+           "cell_temperature_min": "Mais fria", "bms_temperature": "Temperatura",
+           "soh": "Saúde", "charge_today": "Carregado",
+           "discharge_today": "Descarregado", "charge_total": "Carregado",
+           "discharge_total": "Descarregado"},
 }
 SHORT_KEYS = frozenset(SHORT["en"])
 
 
 def language(lang: str | None) -> str:
-    """Swedish for any sv-* setting, English otherwise."""
-    return "sv" if str(lang or "").lower().startswith("sv") else "en"
+    """The dashboard's language for a profile's setting: the base language of
+    sv, de, fr, es or pt and any variant of them (de-CH, pt-BR), English for
+    everything else."""
+    base = str(lang or "").lower().replace("_", "-").split("-")[0]
+    return base if base in LANGUAGES else "en"
 
 
 def _heading(name: str, icon: str | None = None, subtitle: bool = False) -> dict[str, Any]:
@@ -226,7 +294,10 @@ def overview_sections(battery: Mapping[str, Any], text: Mapping[str, str],
     if status:
         sections.append({"type": "grid", "cards": [_heading(name, ICON), *status]})
 
-    energy = _tiles(entities, names, _ENERGY_TILES, short)
+    energy: list[dict[str, Any]] = []
+    for heading, layout in ((text["today"], _TODAY_TILES), (text["in_total"], _TOTAL_TILES)):
+        if tiles := _tiles(entities, names, layout, short):
+            energy += [_heading(heading, subtitle=True), *tiles]
     for key in ("soc", "power"):
         graph = _graph(names.get(key) or key, [(entities.get(key), names.get(key))])
         if graph:
@@ -275,6 +346,12 @@ def module_sections(battery: Mapping[str, Any], text: Mapping[str, str],
     return sections
 
 
+#: Cells per row. A value such as "3,335 V" needs about 47 px; with six to a
+#: row a cell got 44 in a section of the usual width and every value was cut
+#: off, with five it gets about 55 even in the narrowest section.
+CELL_COLUMNS = 5
+
+
 def _glance(cells: Iterable[tuple[int, str]]) -> dict[str, Any] | None:
     """Every cell of a module as a number under its cell number."""
     rows = [{"entity": entity_id, "name": str(number)}
@@ -282,7 +359,7 @@ def _glance(cells: Iterable[tuple[int, str]]) -> dict[str, Any] | None:
     if not rows:
         return None
     return {"type": "glance", "show_icon": False, "show_name": True, "show_state": True,
-            "state_color": False, "columns": 5 if len(rows) <= 20 else 6, "entities": rows,
+            "state_color": False, "columns": CELL_COLUMNS, "entities": rows,
             "grid_options": {"columns": 12}}
 
 

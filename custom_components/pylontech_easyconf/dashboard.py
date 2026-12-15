@@ -19,8 +19,9 @@ from typing import Any
 
 from homeassistant.components import websocket_api
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.loader import async_get_integration
 import voluptuous as vol
 
@@ -58,13 +59,37 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
         _LOGGER.warning("Could not set up the Pylontech dashboard strategy", exc_info=True)
 
 
-def batteries(hass: HomeAssistant) -> list[dict[str, Any]]:
+def batteries(
+    hass: HomeAssistant, translations: dict[str, str] | None = None
+) -> list[dict[str, Any]]:
     """One plain dict per battery set up and not disabled, as
     dashboard_views expects.
 
     Read off the registries alone, so a battery that is away for the moment
-    keeps its place.
+    keeps its place. ``translations`` are the integration's own texts in the
+    language the dashboard is drawn in (``entity`` and ``device``): each
+    entity and module is named in it, unless a person gave it a name of their
+    own. The registry's names are in the language Home Assistant had when the
+    entity was made, which need not be the viewer's.
     """
+    texts = translations or {}
+
+    def entity_name(item: er.RegistryEntry) -> str | None:
+        if item.translation_key and (text := texts.get(
+                f"component.{DOMAIN}.entity.{item.domain}.{item.translation_key}.name")):
+            return text
+        return item.original_name
+
+    def module_name(device: dr.DeviceEntry | None, model: str, number: int) -> str | None:
+        if device is not None and device.name_by_user:
+            return device.name_by_user
+        if text := texts.get(f"component.{DOMAIN}.device.module.name"):
+            try:
+                return text.format(model=model, number=number)
+            except (KeyError, IndexError, ValueError):
+                pass
+        return device.name if device is not None else None
+
     ent_reg = er.async_get(hass)
     dev_reg = dr.async_get(hass)
     batteries: list[dict[str, Any]] = []
@@ -73,11 +98,13 @@ def batteries(hass: HomeAssistant) -> list[dict[str, Any]]:
             continue
         base = entry.unique_id or entry.entry_id
         prefix = f"{base}_"
-        device_names = {
-            identifier[1]: device.name_by_user or device.name
+        devices = {
+            identifier[1]: device
             for device in dr.async_entries_for_config_entry(dev_reg, entry.entry_id)
             for identifier in device.identifiers if identifier[0] == DOMAIN
         }
+        stack = devices.get(base)
+        model = (stack.model if stack is not None else None) or "Force"
         entities: dict[str, str] = {}
         names: dict[str, str] = {}
         modules: dict[int, dict[str, Any]] = {}
@@ -89,9 +116,10 @@ def batteries(hass: HomeAssistant) -> list[dict[str, Any]]:
             key = item.unique_id[len(prefix):]
             match = _MODULE_ID.match(key)
             plain = match[2] if match else key
-            # The name a person gave it, else the entity's own, else none: for
-            # a few the dashboard has a shorter label of its own (SHORT).
-            name = item.name or (None if plain in views.SHORT_KEYS else item.original_name)
+            # The name a person gave it, else the entity's own in the
+            # dashboard's language, else none: for a few the dashboard has a
+            # shorter label of its own (SHORT).
+            name = item.name or (None if plain in views.SHORT_KEYS else entity_name(item))
             if match is None:
                 if views.STACK_ENTITIES.get(key) == item.domain:
                     entities[key] = item.entity_id
@@ -102,7 +130,8 @@ def batteries(hass: HomeAssistant) -> list[dict[str, Any]]:
                 continue
             number = int(match[1])
             module = modules.setdefault(number, {
-                "number": number, "name": device_names.get(f"{base}_module_{number}"),
+                "number": number,
+                "name": module_name(devices.get(f"{base}_module_{number}"), model, number),
                 "entities": {}, "names": {}, "cells": [], "cell_temperatures": [],
             })
             if plain in views.MODULE_ENTITIES:
@@ -113,7 +142,8 @@ def batteries(hass: HomeAssistant) -> list[dict[str, Any]]:
                 target = "cells" if cell[2] == "voltage" else "cell_temperatures"
                 module[target].append((int(cell[1]), item.entity_id))
         batteries.append({
-            "name": device_names.get(base) or entry.title,
+            "name": (stack.name_by_user or stack.name if stack is not None else None)
+            or entry.title,
             # What tells two towers of the same name apart: the end of the
             # serial number, which is on the battery's label.
             "hint": f"…{base[-4:]}",
@@ -127,11 +157,14 @@ def batteries(hass: HomeAssistant) -> list[dict[str, Any]]:
 @websocket_api.websocket_command(
     {vol.Required("type"): WS_DASHBOARD, vol.Optional("language"): str}
 )
-@callback
-def ws_dashboard(
+@websocket_api.async_response
+async def ws_dashboard(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """The dashboard for the strategy, in the language asked for or Home
-    Assistant's own."""
-    lang = msg.get("language") or hass.config.language
-    connection.send_result(msg["id"], views.build_dashboard(batteries(hass), lang))
+    """The dashboard for the strategy, in the language asked for (the
+    strategy sends the user's profile language) or Home Assistant's own."""
+    lang = views.language(msg.get("language") or hass.config.language)
+    translations: dict[str, str] = {}
+    for category in ("entity", "device"):
+        translations |= await async_get_translations(hass, lang, category, {DOMAIN})
+    connection.send_result(msg["id"], views.build_dashboard(batteries(hass, translations), lang))

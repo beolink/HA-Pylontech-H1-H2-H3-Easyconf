@@ -9,6 +9,10 @@ values are the battery's own, not what an inverter passes on.
 It reads and never writes. Nothing in the integration can change a setting
 on the battery, and the battery's link to the inverter is not touched.
 
+Its texts, the set-up, the entities' names and states and the dashboard, are
+in English, Swedish, German, French, Spanish and Portuguese, each user in
+the language of their own profile.
+
 ## How it reaches the battery
 
 In this order of preference; the set-up finds the first by itself.
@@ -153,9 +157,13 @@ strategy:
   type: custom:pylontech-easyconf
 ```
 
-Add `language: sv` (or `en`) under `type` to pin the language; otherwise it
-follows your profile. Each time the dashboard is opened, it is drawn from the
-batteries' current entities, with three tabs:
+It speaks the language of your profile: English, Swedish, German, French,
+Spanish or Portuguese, and English for any other. Its names are the
+integration's own in that language, a shorter one where a name would be cut
+off on half a row, unless you renamed the entity yourself. Add
+`language: de` (or `en`, `sv`, `fr`, `es`, `pt`) under `type` to show one
+language to everybody who opens it. Each time the dashboard is opened, it is
+drawn from the batteries' current entities, with three tabs:
 
 - **Overview:** the state of charge as a gauge, state, power, energy left,
   voltage, current, temperature, health and cycles; the energy charged and
@@ -166,8 +174,9 @@ batteries' current entities, with three tabs:
 - **Modules:** every module's voltage, temperature and highest and lowest
   cell, and all the modules' voltages and temperatures in one graph each,
   where a module that drifts from the others shows.
-- **Cells:** every cell's voltage, a grid per module, and the cells'
-  temperatures where you enabled them. Left out with *Read every cell* off
+- **Cells:** every cell's voltage, a grid per module with five to a row so
+  a value like 3.335 V shows whole, and the cells' temperatures where you
+  enabled them. Left out with *Read every cell* off
   and for a battery read through the cloud.
 
 It is made of the cards Home Assistant ships, so there is nothing else to

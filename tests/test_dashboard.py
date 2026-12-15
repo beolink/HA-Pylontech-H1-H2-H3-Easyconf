@@ -15,7 +15,9 @@ def _module(number, cells=32, temperatures=False, from_cells=True, prefix="h3"):
     return {
         "number": number, "name": f"Force H3 module {number}",
         "entities": {k: f"sensor.{prefix}_m{number}_{k}" for k in keys},
-        "names": {k: k.replace("_", " ").capitalize() for k in keys},
+        # As dashboard.py passes them: no name where the dashboard has a short
+        # label of its own, unless a person named the entity.
+        "names": {k: k.replace("_", " ").capitalize() for k in keys if k not in dv.SHORT_KEYS},
         "cells": [(c, f"sensor.{prefix}_m{number}_cell_{c}_voltage")
                   for c in range(1, cells + 1)],
         "cell_temperatures": [(c, f"sensor.{prefix}_m{number}_cell_{c}_temperature")
@@ -29,7 +31,9 @@ def _battery(name="Pylontech Force H3", modules=2, cells=32, hint="…0423", pre
     return {
         "name": name, "hint": hint,
         "entities": {k: f"{dv.STACK_ENTITIES[k]}.{prefix}_{k}" for k in keys},
-        "names": {k: k.replace("_", " ").capitalize() for k in keys},
+        # As dashboard.py passes them: no name where the dashboard has a short
+        # label of its own, unless a person named the entity.
+        "names": {k: k.replace("_", " ").capitalize() for k in keys if k not in dv.SHORT_KEYS},
         "modules": [_module(n, cells, prefix=prefix, **module) for n in range(1, modules + 1)],
     }
 
@@ -97,7 +101,7 @@ def test_a_battery_gets_an_overview_its_modules_and_its_cells():
     cells = _view(config, "cells")["sections"]
     assert len(cells) == 2
     glance = cells[0]["cards"][1]
-    assert glance["type"] == "glance" and glance["columns"] == 6
+    assert glance["type"] == "glance" and glance["columns"] == dv.CELL_COLUMNS == 5
     assert glance["show_icon"] is False and glance["show_state"] is True
     assert [e["name"] for e in glance["entities"]] == [str(n) for n in range(1, 33)]
     assert glance["entities"][0]["entity"] == "sensor.h3_m1_cell_1_voltage"
@@ -206,11 +210,10 @@ def test_no_dashes_in_the_dashboard_s_texts():
 
 
 def test_a_long_name_gets_the_dashboard_s_shorter_label_unless_a_person_named_it():
-    # dashboard.py passes no name for these unless the entity was renamed.
+    # dashboard.py passes no name for these unless the entity was renamed,
+    # and _battery() passes them the same way.
     battery = _battery(modules=1)
-    for key in dv.SHORT_KEYS:
-        del battery["names"][key]
-    battery["modules"][0]["names"].pop("cell_voltage_max")
+    assert not set(battery["names"]) & dv.SHORT_KEYS
     battery["modules"][0]["names"]["cell_voltage_min"] = "Weakest"
     config = dv.build_dashboard([battery], "en")
     names = {c["entity"]: c.get("name") for c in _cards(config) if c["type"] == "tile"}
@@ -222,4 +225,54 @@ def test_a_long_name_gets_the_dashboard_s_shorter_label_unless_a_person_named_it
     swedish = dv.build_dashboard([battery], "sv")
     names = {c["entity"]: c.get("name") for c in _cards(swedish) if c["type"] == "tile"}
     assert names["sensor.h3_remaining_energy"] == "Energi kvar"
-    assert set(dv.SHORT["sv"]) == set(dv.SHORT["en"]) == dv.SHORT_KEYS
+    assert names["sensor.h3_bms_temperature"] == "Temperatur"
+    assert all(set(short) == dv.SHORT_KEYS for short in dv.SHORT.values())
+
+
+def test_the_language_is_the_profile_s_own_or_english():
+    for asked, got in (("sv", "sv"), ("sv-SE", "sv"), ("de", "de"), ("de-CH", "de"),
+                       ("de_AT", "de"), ("en", "en"), ("en-GB", "en"), ("fr", "fr"),
+                       ("fr-CA", "fr"), ("es", "es"), ("es-419", "es"), ("pt", "pt"),
+                       ("pt-BR", "pt"), ("it", "en"), ("nl", "en"),
+                       ("", "en"), (None, "en")):
+        assert dv.language(asked) == got, asked
+
+
+def test_every_language_has_every_text_and_every_short_label():
+    assert set(dv.TEXT) == set(dv.SHORT) == {"sv", "en", "de", "fr", "es", "pt"}
+    for lang in dv.LANGUAGES:
+        assert set(dv.TEXT[lang]) == set(dv.TEXT["en"]), lang
+        assert set(dv.SHORT[lang]) == dv.SHORT_KEYS, lang
+
+
+def test_the_dashboard_speaks_german():
+    config = dv.build_dashboard([_battery()], "de-DE")
+    assert [v["title"] for v in config["views"]] == ["Übersicht", "Module", "Zellen"]
+    energy = _view(config, "overview")["sections"][1]["cards"]
+    assert energy[0]["heading"] == "Energie"
+    assert [c.get("heading") for c in energy if c.get("heading_style") == "subtitle"] == [
+        "Heute", "Insgesamt"]
+    names = [c.get("name") for c in energy if c["type"] == "tile"]
+    assert names == ["Geladen", "Entladen", "Geladen", "Entladen"]
+
+
+def test_energy_is_under_today_and_in_total_with_short_tile_names():
+    for lang, today, total, charged in (("sv", "I dag", "Totalt", "Laddat"),
+                                        ("en", "Today", "In total", "Charged"),
+                                        ("fr", "Aujourd'hui", "Au total", "Chargé"),
+                                        ("es", "Hoy", "En total", "Cargado"),
+                                        ("pt-PT", "Hoje", "No total", "Carregado")):
+        energy = _view(dv.build_dashboard([_battery()], lang), "overview")["sections"][1]["cards"]
+        subtitles = [c["heading"] for c in energy if c.get("heading_style") == "subtitle"]
+        assert subtitles == [today, total], lang
+        tiles = [c for c in energy if c["type"] == "tile"]
+        assert len(tiles) == 4 and all(t["grid_options"] == {"columns": 6} for t in tiles)
+        assert tiles[0]["name"] == charged
+
+
+def test_a_name_a_person_gave_wins_over_the_short_label():
+    battery = _battery()
+    battery["names"] = {**battery.get("names", {}), "bms_temperature": "Skåpets BMS"}
+    status = _view(dv.build_dashboard([battery], "sv"), "overview")["sections"][0]["cards"]
+    assert "Skåpets BMS" in [c.get("name") for c in status]
+

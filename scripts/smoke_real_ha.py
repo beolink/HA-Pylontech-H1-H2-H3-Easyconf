@@ -327,21 +327,35 @@ async def run(hass, failures: list[str]) -> None:
 
         handler, _schema = hass.data[websocket_api.DOMAIN][dashboard.WS_DASHBOARD]
 
-        def strategy(lang: str | None = "en") -> dict:
+        async def strategy(lang: str | None = "en") -> dict:
+            # The command answers from a task of its own: it reads the
+            # integration's translations in the language asked for first.
             answers: list = []
             connection = type("Connection", (), {
-                "send_result": lambda self, msg_id, result: answers.append(result)})()
+                "send_result": lambda self, msg_id, result: answers.append(result),
+                "send_error": lambda self, msg_id, code, message: answers.append(
+                    ("error", code, message))})()
             handler(hass, connection, {"id": 1, "type": dashboard.WS_DASHBOARD,
                                        **({"language": lang} if lang else {})})
-            assert len(answers) == 1, answers
+            for _ in range(200):
+                if answers:
+                    break
+                await asyncio.sleep(0.025)
+            assert len(answers) == 1 and isinstance(answers[0], dict), answers
             return answers[0]
 
-        def tabs() -> list[str]:
-            return [v.get("path") for v in strategy()["views"]]
+        async def tabs() -> list[str]:
+            return [v.get("path") for v in (await strategy())["views"]]
+
+        def card_names(built: dict) -> dict:
+            # The tiles and the state of charge's gauge: every card of one entity.
+            return {c["entity"]: c.get("name") for view in built["views"]
+                    for section in view.get("sections", []) for c in section["cards"]
+                    if "entity" in c}
 
         await save_options()
-        assert tabs() == ["overview", "modules"]  # cell data is off
-        built = strategy()
+        assert await tabs() == ["overview", "modules"]  # cell data is off
+        built = await strategy()
         status = built["views"][0]["sections"][0]["cards"]
         assert status[0]["heading"] == "Pylontech Force H2", status[0]
         assert status[1]["entity"] == entity_id("sensor", f"{s}_soc"), status[1]
@@ -351,10 +365,27 @@ async def run(hass, failures: list[str]) -> None:
         module = built["views"][1]["sections"][1]["cards"]
         assert module[0]["heading"] == "Force H2 module 1", module[0]
         assert module[1]["entity"] == entity_id("sensor", f"{s}_m1_voltage"), module[1]
-        assert strategy("sv")["views"][0]["title"] == "Översikt"
+        # Names in the profile's language, from the integration's own
+        # translations, whatever language the server runs in; the dashboard's
+        # short labels where a name would be cut off on half a row.
+        energy_left = entity_id("sensor", f"{s}_remaining_energy")
+        for lang, title, soc_name, module_1, short in (
+                ("sv", "Översikt", "Laddningsnivå", "Force H2 modul 1", "Energi kvar"),
+                ("de-CH", "Übersicht", "Ladezustand", "Force H2 Modul 1", "Restenergie"),
+                ("fr", "Aperçu", "État de charge", "Force H2 module 1", "En réserve"),
+                ("es-419", "Resumen", "Estado de carga", "Force H2 módulo 1", "En reserva"),
+                ("pt-BR", "Visão geral", "Estado de carga", "Force H2 módulo 1", "Em reserva"),
+                ("it", "Overview", "State of charge", "Force H2 module 1", "Energy left")):
+            spoken = await strategy(lang)
+            assert spoken["views"][0]["title"] == title, (lang, spoken["views"][0])
+            names = card_names(spoken)
+            assert names[entity_id("sensor", f"{s}_soc")] == soc_name, (lang, names)
+            assert names[energy_left] == short, (lang, names)
+            heading = spoken["views"][1]["sections"][1]["cards"][0]["heading"]
+            assert heading == module_1, (lang, heading)
         await save_options(cell_data=True)  # a reload, and the cells with it
-        assert tabs() == ["overview", "modules", "cells"]
-        cells = strategy()["views"][2]["sections"]
+        assert await tabs() == ["overview", "modules", "cells"]
+        cells = (await strategy())["views"][2]["sections"]
         assert len(cells) == 2 and len(cells[0]["cards"][1]["entities"]) == 30, cells[0]
         assert cells[0]["cards"][1]["entities"][0] == {
             "entity": entity_id("sensor", f"{s}_m1_cell_1_voltage"), "name": "1"}
@@ -365,7 +396,8 @@ async def run(hass, failures: list[str]) -> None:
         routes = {getattr(r, "canonical", "") for r in hass.http.app.router.resources()}
         assert STRATEGY_URL in routes, sorted(routes)
         ok("dashboard strategy: no box under Configure, nothing written to Lovelace, the "
-           "websocket command draws the battery's current entities, cells with cell data")
+           "websocket command draws the battery's current entities, cells with cell data, "
+           "names in sv/de/fr/es/pt and English otherwise")
 
         # 3c. An entry from before the statistics were asked for (minor
         # version 1) keeps the choice it ran with; a stored choice stays.
@@ -443,7 +475,7 @@ async def run(hass, failures: list[str]) -> None:
         assert not er.async_entries_for_config_entry(ents, entry.entry_id)
         assert not dr.async_entries_for_config_entry(devs, entry.entry_id)
         ok("unloaded with the connection closed, removed with its devices and entities")
-        empty = strategy()["views"]
+        empty = (await strategy())["views"]
         assert len(empty) == 1, empty
         assert "No Pylontech Easyconf battery" in empty[0]["cards"][0]["content"], empty
         ok("dashboard strategy: a note when no battery is left")
