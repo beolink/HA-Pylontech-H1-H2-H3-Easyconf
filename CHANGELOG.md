@@ -1,6 +1,6 @@
 # Changelog
 
-## [26.12.2]
+## [26.12.2] - 2026-12-15
 
 - **German, French, Spanish and Portuguese.** The set-up, Configure, the
   errors, the entities' names and states and the dashboard are in English,
