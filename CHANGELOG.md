@@ -1,5 +1,26 @@
 # Changelog
 
+## [26.12.1] - 2026-12-15
+
+- **No dashboard is made any more: a dashboard strategy instead.** The
+  integration no longer creates, builds or takes away a dashboard, and
+  writes nothing to your dashboards. A dashboard you make yourself with
+  `strategy: type: custom:pylontech-easyconf` in its raw configuration shows
+  the same three tabs, drawn from the batteries' current entities each time
+  it is opened; nothing of it is stored, so nothing can be overwritten, and
+  *Take control* makes it an ordinary dashboard of your own (README: The
+  dashboard). The strategy is loaded in the frontend by the integration, so
+  no resource has to be added. The box *Show the battery on the Pylontech
+  dashboard* under Configure is gone. A dashboard an earlier version built
+  stays as it is, as yours, and is no longer updated.
+- **The anonymous statistics say first why we ask for them.** The last step
+  of the setup, Configure and the README open with it: the daily report is
+  the quickest way to rule out as many sources of faults as possible and to
+  tune how the integration reads and works out its values on each battery
+  family, connection and firmware. The box stays unticked, and nothing is
+  sent unless it is ticked. Configure offers it unticked wherever no choice
+  is stored.
+
 ## [26.12.0] - 2026-12-09
 
 - **Calendar versions.** Releases are numbered `YY.M.N` from this one on:
